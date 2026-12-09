@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+memory.json
+.env
+agent/agent_work/
+__pycache__/
+training_million.jsonl
+*.jsonl.gz
+nexus.zip
+nexus-companion.zip
+__pycache__/
+*.log
