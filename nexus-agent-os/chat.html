@@ -121,11 +121,11 @@ button:active{transform:scale(.96)}button{transition:transform .18s var(--spring
     <img src="/assets/identity.jpg" alt="Nexus">
     <h2>Nexus code</h2>
     <div class="sub">سجّل دخولك بالبريد الإلكتروني لحفظ محادثاتك</div>
-    <form id="login-form">
+    <form id="login-form" autocomplete="on" method="post">
       <div id="authError"></div>
-      <input id="auth-name" type="text" placeholder="الاسم (اختياري)" autocomplete="name" maxlength="80">
-      <input id="auth-email" type="email" required placeholder="name@example.com" autocomplete="email" dir="ltr">
-      <input id="auth-password" type="password" required minlength="8" maxlength="256" placeholder="كلمة المرور (8 أحرف على الأقل)" autocomplete="current-password">
+      <input id="auth-name" name="name" type="text" placeholder="الاسم (اختياري)" autocomplete="name" maxlength="80">
+      <input id="auth-email" name="email" type="email" required placeholder="name@example.com" autocomplete="username" dir="ltr">
+      <input id="auth-password" name="password" type="password" required minlength="8" maxlength="256" placeholder="كلمة المرور (8 أحرف على الأقل)" autocomplete="current-password">
       <button id="authSubmit" type="submit">متابعة</button>
     </form>
     <button id="authToggle" type="button">ما عندك حساب؟ إنشاء حساب جديد</button>
@@ -335,9 +335,9 @@ function settingsPanel(id,layer='MEMORY'){
  if(id==='account'){
   p.innerHTML=`<div class="panel-note">${u?'متصل بحساب: <b>'+esc(u.displayName||u.username)+'</b>'+(u.email?' ('+esc(u.email)+')':''):'سجّل دخولك لحسابك المعزول.'}</div>
    ${u?'<button class="quiet" id="signOutBtn">تسجيل الخروج</button>':`
-   <div class="field"><label>الاسم (اختياري)</label><input id="nameField" autocomplete="name"></div>
-   <div class="field"><label>البريد الإلكتروني</label><input id="usernameField" type="email" autocomplete="email" dir="ltr" placeholder="name@example.com"></div>
-   <div class="field"><label>كلمة المرور</label><input id="passField" type="password" autocomplete="current-password"></div>
+   <div class="field"><label>الاسم (اختياري)</label><input id="nameField" name="name" autocomplete="name"></div>
+   <div class="field"><label>البريد الإلكتروني</label><input id="usernameField" name="email" type="email" autocomplete="username" dir="ltr" placeholder="name@example.com"></div>
+   <div class="field"><label>كلمة المرور</label><input id="passField" name="password" type="password" autocomplete="current-password"></div>
    <button class="primary" id="authBtn">تسجيل الدخول</button>
    <button class="quiet" id="registerBtn">إنشاء حساب</button>`}
    <div class="field"><label>مفتاح المزوّد الخاص بك (لا يُحفظ)</label><input id="keyField" type="password" autocomplete="off" placeholder="sk-..."></div>
