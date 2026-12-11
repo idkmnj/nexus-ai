@@ -1,0 +1,22 @@
+# NEXUS local engine container — 30GB RAM host. Ollama + approved models.
+# Build: docker build -f Dockerfile.ollama -t nexus-engine .
+# Run:   docker run -d --name nexus-engine --restart unless-stopped \
+#          -p 127.0.0.1:11434:11434 -v nexus-ollama:/root/.ollama nexus-engine
+# Models pull on first start (~19GB each); volume keeps them across restarts.
+FROM ubuntu:24.04
+RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates \
+ && rm -rf /var/lib/apt/lists/* \
+ && curl -fsSL https://ollama.com/install.sh | sh
+ENV OLLAMA_HOST=0.0.0.0:11434 \
+    OLLAMA_MAX_LOADED_MODELS=1 \
+    OLLAMA_NUM_PARALLEL=1 \
+    OLLAMA_CONTEXT_LENGTH=8192 \
+    OLLAMA_KEEP_ALIVE=30m
+COPY startup.sh /usr/local/bin/startup.sh
+RUN chmod +x /usr/local/bin/startup.sh
+VOLUME ["/root/.ollama"]
+EXPOSE 11434
+HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
+  CMD curl -sf http://127.0.0.1:11434/api/version || exit 1
+# startup pulls/verifies models; then wait on serve pid so container dies/restarts if engine dies
+CMD ["/bin/bash","-c","/usr/local/bin/startup.sh && wait $(cat /tmp/nexus-ollama.pid)"]

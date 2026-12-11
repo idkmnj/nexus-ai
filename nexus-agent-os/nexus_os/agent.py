@@ -16,6 +16,7 @@ from .routing import SmartRouter
 from .security import redact
 from . import safety_mode as sm
 from .verify import VerificationGate
+from . import self_improve as si
 
 SYSTEM_TEMPLATE = """You are NEXUS, an autonomous agent. Plan, use tools when useful, verify results, and finish the task.
 
@@ -89,6 +90,8 @@ class Agent:
         # setting); default restricted when unwired.
         self.safety_mode_getter = safety_mode_getter
         self.last_assessment = None
+        self.last_matched_skills = []
+        self.last_recalled_learnings = []
 
     # -- live control (visual center: stop / edit during run) -------------
     def stop(self):
@@ -161,7 +164,7 @@ class Agent:
             skills=self.skills.index() if self.skills else "(none)",
             memory=self.memory.snapshot() if self.memory else "",
             safety_mode=self.safety_mode(), disclaimer=sm.DISCLAIMER)
-        return base + (f"\n\nYour role: {self.persona}" if self.persona else "")
+        return base + si.REASONING_PROTOCOL + (f"\n\nYour role: {self.persona}" if self.persona else "")
 
     def run(self, task: str, session: str = "default",
             confirmed: bool = False) -> str:
@@ -198,6 +201,30 @@ class Agent:
             for role, content in self.memory.sessions.history(session, limit=20):
                 messages.append(Message(role, content))
             self.memory.sessions.add(session, "user", task)
+        matched = si.match_skills(self.skills, task)
+        self.last_matched_skills = matched
+        if matched:
+            self.on_event("skill_matched",
+                          {"skills": [m["name"] for m in matched],
+                           "sources": [{"model": m.get("source_model", ""),
+                                        "path": m.get("source_path", "")}
+                                       for m in matched]})
+            messages.append(Message("user",
+                "[Learned skills matched to this task — reuse their steps]\n" +
+                "\n---\n".join(m["body"] for m in matched)))
+        learned = si.learn_preferences(self.memory, task)
+        if learned.get("user"):
+            self.on_event("learned_preference", {"task": redact(task[:200])})
+        # Recall this user's own comprehensive learnings (API + local
+        # conversations, source-tagged) relevant to the task.
+        recalled = si.recall_learnings(self.memory, task)
+        self.last_recalled_learnings = recalled
+        if recalled:
+            self.on_event("learnings_recalled",
+                          {"count": len(recalled)})
+            messages.append(Message("user",
+                "[Learned from your own past conversations — apply]\n" +
+                "\n".join(recalled)))
         messages.append(Message("user", task))
 
         final = ""
@@ -287,14 +314,29 @@ class Agent:
         final = redact(final)
         if self.memory:
             self.memory.sessions.add(session, "assistant", final)
-        # Self-improving skills: complex success -> propose a skill (approval-gated).
-        if self.skills and tools_used >= 3 and not final.startswith("Stopped"):
-            steps = "\n".join(f"{i+1}. {e['tool']}({json.dumps(e['args'], ensure_ascii=False)})"
-                              for i, e in enumerate(self.tool_log[-12:]))
-            self.skills.propose(redact(task[:60]),
-                                f"Learned workflow: {redact(task[:80])}",
-                                redact(steps))
-            self.on_event("skill_proposed", {"task": redact(task[:200])})
+        # Self-improvement: capture reusable skill (approval-gated)
+        # + record success in bounded memory (Neon-synced per user).
+        _model, _path = si.source_tag(
+            provider, (decision or {}).get("model", ""))
+        proposal = si.capture_skill(
+            self.skills, task, final,
+            self.tool_log[-tools_used:] if tools_used else [],
+            source_model=_model, source_path=_path)
+        if proposal:
+            self.on_event("skill_proposed", {"task": redact(task[:200]),
+                                             "result": proposal})
+        si.learn_from_success(self.memory, task, final)
+        # Comprehensive learning from this turn (user messages +
+        # successful steps), source-tagged api/local + model, same
+        # user only; bounded memory files sync to Neon via pgstore.
+        conv = si.learn_from_conversation(
+            self.memory, task, final, source_path=_path,
+            source_model=_model)
+        if conv.get("learned"):
+            self.on_event("conversation_learned",
+                          {"categories": conv["learned"],
+                           "source_path": _path,
+                           "source_model": _model})
         return final
 
     def delegate(self, tasks, max_workers: int = 4):

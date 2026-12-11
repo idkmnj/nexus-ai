@@ -10,7 +10,10 @@ tree — encrypted with the master key (vault) — into Postgres:
   * startup: restore DB -> local tree (DB is authoritative), or, if
     the DB is empty, initial migration local -> DB;
   * runtime: background sync of changed/deleted files every
-    NEXUS_PG_SYNC_SECONDS (default 15);
+    NEXUS_PG_SYNC_SECONDS (default 15) — dirty-only: local files are
+    hashed and compared with in-memory fingerprints of the last
+    successful sync/restore, and Postgres is not contacted at all
+    when nothing changed (keeps Neon compute asleep while idle);
   * DATABASE_URL unset: complete no-op, local SQLite/files as before.
 
 Isolation is preserved: rows carry owner_id (users/<id> or
@@ -83,6 +86,11 @@ class PgStateStore:
         self._thread = None
         self.last_sync = None
         self.last_error = None
+        # {rel_path: sha256} of the state last known to be in
+        # Postgres (set only after a successful sync commit or a
+        # restore). None = unknown yet, so the first sync must
+        # connect and reconcile against the remote hashes.
+        self._fingerprints = None
 
     @property
     def enabled(self) -> bool:
@@ -168,10 +176,12 @@ class PgStateStore:
             finally:
                 conn.close()
             restored = 0
+            fingerprints = {}
             for rel, blob in rows:
                 if not _safe_rel(rel):
                     continue  # never write outside users/ + profiles/
                 data = decrypt_bytes(bytes(blob))
+                fingerprints[rel] = hashlib.sha256(data).hexdigest()
                 dest = self.root / rel
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 tmp = dest.with_suffix(dest.suffix + ".restore-tmp")
@@ -188,6 +198,11 @@ class PgStateStore:
                                 os.chmod(d, 0o700)
                             except OSError:
                                 pass
+            # Only after every restored file is on disk: the next
+            # sync can skip Postgres entirely if local state still
+            # matches what was restored. Extra local files make the
+            # hashes differ, so they still reconcile on next sync.
+            self._fingerprints = fingerprints
             return {"enabled": True, "restored": restored}
 
     def sync(self) -> dict:
@@ -198,6 +213,15 @@ class PgStateStore:
             local = self._scan()
             hashes = {rel: hashlib.sha256(data).hexdigest()
                       for rel, data in local.items()}
+            if self._fingerprints is not None and \
+                    hashes == self._fingerprints:
+                # Dirty-only: nothing changed since the last
+                # successful sync/restore, so do not open a Neon
+                # connection at all (idle compute stays asleep).
+                self.last_sync = time.time()
+                self.last_error = None
+                return {"enabled": True, "uploaded": 0, "deleted": 0,
+                        "files": len(local), "skipped": True}
             conn = self._conn()
             try:
                 cur = conn.cursor()
@@ -233,6 +257,11 @@ class PgStateStore:
                 conn.commit()
             finally:
                 conn.close()
+            # Reached only when connect + upserts/deletes + commit
+            # all succeeded; on any failure the exception propagates
+            # and fingerprints stay at the last known-good state, so
+            # the next sync retries instead of skipping real changes.
+            self._fingerprints = dict(hashes)
             self.last_sync = time.time()
             self.last_error = None
             return {"enabled": True, "uploaded": uploaded,

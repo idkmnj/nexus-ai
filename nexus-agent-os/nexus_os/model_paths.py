@@ -52,11 +52,21 @@ def _api(id_, label, provider, model, kind, base_url=None, note=None):
                                      else _OWN_NOTE)}
 
 
-def _local(id_, label, provider, model):
-    return {"id": id_, "label": label, "path": "local", "kind": "local",
+def _local(id_, label, provider, model, profile=None):
+    entry = {"id": id_, "label": label, "path": "local", "kind": "local",
             "provider": provider, "model": model,
             "base_url": PRESETS[provider]["base_url"],
             "keyless": True, "availability": _LOCAL_NOTE}
+    if profile:
+        entry.update(profile)
+    return entry
+
+
+# 16GB RAM / Colab T4 (15GB VRAM) profile: Qwen3 14B Q4_K_M (~9GB),
+# ctx 8192, exactly one loaded model — headroom for OS + watchdog.
+PROFILE_16GB = {"profile": "16gb", "ram_gb": 16, "quant": "Q4_K_M",
+                "context_length": 8192, "max_loaded_models": 1,
+                "num_parallel": 1}
 
 
 # Initial updatable catalog (owner-supplied names, 2026-12-11).
@@ -87,6 +97,11 @@ API_CATALOG = [
 ]
 
 LOCAL_CATALOG = [
+    _local("local-ollama-qwen3-14b-16gb", "Qwen3 14B Q4_K_M — Ollama (16GB RAM/Colab T4)", "ollama", "qwen3:14b", PROFILE_16GB),
+    _local("local-llamacpp-qwen3-14b-16gb", "Qwen3 14B Q4_K_M GGUF — llama-server (16GB RAM/Colab T4)", "llamacpp", "qwen3:14b", PROFILE_16GB),
+    _local("local-ollama-qwen3-30b-a3b", "Qwen3 30B-A3B سريع — Ollama (30GB RAM/Kaggle)", "ollama", "qwen3:30b-a3b"),
+    _local("local-ollama-qwen3-32b", "Qwen3 32B عميق — Ollama (30GB RAM/Kaggle)", "ollama", "qwen3:32b"),
+    _local("local-llamacpp-qwen3-32b", "Qwen3 32B GGUF — llama-server", "llamacpp", "qwen3:32b"),
     _local("local-ollama-gemma4-e2b", "Gemma 4 E2B — Ollama", "ollama", "gemma4:e2b"),
     _local("local-ollama-gemma4-12b", "Gemma 4 12B — Ollama", "ollama", "gemma4:12b"),
     _local("local-ollama-gemma4-31b", "Gemma 4 31B — Ollama", "ollama", "gemma4:31b"),

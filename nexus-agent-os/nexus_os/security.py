@@ -23,6 +23,10 @@ _SECRET_PATTERNS = [
     re.compile(r"(?i)((?:api[_-]?key|token|secret|password)\s*[:=]\s*)(\S+)"),
     re.compile(r"(?i)(authorization\s*:\s*bearer\s+)(\S+)"),
     re.compile(r"(?i)(x-api-key\s*:\s*)(\S+)"),
+    # Credential-bearing URLs (Neon DATABASE_URL etc.): keep scheme/host
+    # shape for debugging, never the password.
+    re.compile(r"((?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis)://[^\s:/@]+:)([^\s@]+)(@)"),
+    re.compile(r"((?:https?)://[^\s:/@]+:)([^\s@]+)(@)"),
 ]
 
 DANGEROUS_PATTERNS = [
@@ -40,7 +44,10 @@ def redact(text: str) -> str:
     if not isinstance(text, str):
         text = str(text)
     for pat in _SECRET_PATTERNS:
-        if pat.groups >= 2:
+        if pat.groups >= 3:
+            text = pat.sub(
+                lambda m: m.group(1) + "[REDACTED]" + m.group(3), text)
+        elif pat.groups >= 2:
             text = pat.sub(lambda m: m.group(1) + "[REDACTED]", text)
         else:
             text = pat.sub("[REDACTED]", text)

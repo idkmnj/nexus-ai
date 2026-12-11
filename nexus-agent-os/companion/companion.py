@@ -113,9 +113,21 @@ class Executor:
             p.unlink()
             return f"Deleted {args['path']}"
         if tool == "code_search":
+            glob = str(args.get("glob", "*.py"))
+            # A glob like ../*.py would escape the allowed folders.
+            if "/" in glob or "\\" in glob or ".." in glob:
+                return "ERROR: glob must be a plain filename pattern"
             hits = []
             for base in self.allowed:
-                for f in base.rglob(str(args.get("glob", "*.py"))):
+                for f in base.rglob(glob):
+                    # Symlinked files/dirs must not leak outside content.
+                    try:
+                        resolved = f.resolve()
+                    except OSError:
+                        continue
+                    if not any(resolved == b or b in resolved.parents
+                               for b in self.allowed):
+                        continue
                     try:
                         for i, line in enumerate(
                                 f.read_text(encoding="utf-8",

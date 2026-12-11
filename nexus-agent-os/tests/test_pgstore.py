@@ -108,6 +108,66 @@ class PgStoreTest(unittest.TestCase):
         self.assertEqual(info["deleted"], 1)
         self.assertNotIn(victim, self.db)
 
+    def test_dirty_only_second_sync_never_connects(self):
+        self._seed_user()
+        connects = []
+
+        def counting_connect():
+            connects.append(1)
+            return FakeConn(self.db)
+
+        store = PgStateStore(self.root, connect=counting_connect)
+        first = store.sync()
+        self.assertGreater(first["uploaded"], 0)
+        self.assertEqual(len(connects), 1)
+        # Unchanged: local hash scan matches in-memory fingerprints,
+        # so sync must not even attempt a Neon connection.
+        with mock.patch.object(
+                store, "_conn",
+                side_effect=AssertionError("connected while clean")):
+            again = store.sync()
+        self.assertTrue(again["skipped"])
+        self.assertEqual((again["uploaded"], again["deleted"]), (0, 0))
+        self.assertEqual(len(connects), 1)
+        # A change reconnects and uploads exactly that file.
+        victim = next(p for p in self.db if p.endswith("MEMORY.md"))
+        old_sha = self.db[victim][1]
+        with open(self.root / victim, "a", encoding="utf-8") as fh:
+            fh.write("\nتغيير جديد\n")
+        info = store.sync()
+        self.assertEqual(info["uploaded"], 1)
+        self.assertEqual(len(connects), 2)
+        self.assertNotEqual(self.db[victim][1], old_sha)
+        # A deletion reconnects and propagates.
+        (self.root / victim).unlink()
+        info = store.sync()
+        self.assertEqual(info["deleted"], 1)
+        self.assertEqual(len(connects), 3)
+        self.assertNotIn(victim, self.db)
+        # Clean again after change+delete: no connection.
+        with mock.patch.object(
+                store, "_conn",
+                side_effect=AssertionError("connected while clean")):
+            self.assertTrue(store.sync()["skipped"])
+
+    def test_failed_sync_keeps_fingerprints_and_retries(self):
+        self._seed_user()
+        self.store.sync()
+        before = dict(self.store._fingerprints)
+        victim = next(p for p in self.db if p.endswith("MEMORY.md"))
+        with open(self.root / victim, "a", encoding="utf-8") as fh:
+            fh.write("\nتغيير قبل الفشل\n")
+        with mock.patch.object(self.store, "_conn",
+                               side_effect=RuntimeError("neon down")):
+            with self.assertRaises(RuntimeError):
+                self.store.sync()
+        # Fingerprints must not advance on failure, or the change
+        # above would be wrongly treated as already synced.
+        self.assertEqual(self.store._fingerprints, before)
+        info = self.store.sync()  # retry really uploads the change
+        self.assertEqual(info["uploaded"], 1)
+        self.assertNotEqual(self.store._fingerprints, before)
+
     def test_restore_rejects_traversal(self):
         self.db["../evil.txt"] = ("system", "x", b"\x00" * 40, 1)
         self.db["users/../../evil2.txt"] = ("system", "x", b"\x00" * 40, 1)

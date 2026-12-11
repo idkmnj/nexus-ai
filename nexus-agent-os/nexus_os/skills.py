@@ -13,6 +13,8 @@ class Skill:
     name: str
     description: str
     path: Path
+    source_model: str = ""
+    source_path: str = ""  # local | api | manual
 
     def body(self) -> str:
         return self.path.read_text(encoding="utf-8")
@@ -44,7 +46,9 @@ class SkillManager:
             skills.append(Skill(
                 name=meta.get("name", skill_md.parent.name),
                 description=meta.get("description", ""),
-                path=skill_md))
+                path=skill_md,
+                source_model=meta.get("source_model", ""),
+                source_path=meta.get("source_path", "")))
         return skills
 
     def index(self) -> str:
@@ -69,15 +73,24 @@ class SkillManager:
         # could forge a second `name:` field and spoof another skill.
         return re.sub(r"\s+", " ", str(text or "")).strip()[:cap]
 
-    def _render(self, name, description, steps):
+    def _render(self, name, description, steps, source_model="",
+                source_path=""):
+        # Source tag: which model/path produced the user's own approved
+        # workflow steps. One-line sanitized; never a key/URL credential.
+        tag = ""
+        if source_model or source_path:
+            tag = (f"source_model: {self._one_line(source_model, 80)}\n"
+                   f"source_path: {self._one_line(source_path, 20)}\n")
         return (f"---\nname: {self.slugify(name)}\n"
-                f"description: {self._one_line(description)}\n---\n\n"
+                f"description: {self._one_line(description)}\n{tag}---\n\n"
                 f"# {self._one_line(name, 120)}\n\n"
                 f"{str(steps or '').strip()[:20000]}\n")
 
-    def propose(self, name: str, description: str, steps: str) -> str:
+    def propose(self, name: str, description: str, steps: str,
+                source_model: str = "", source_path: str = "") -> str:
         """Stage a learned skill; saved only after approval (if required)."""
-        md = self._render(name, description, steps)
+        md = self._render(name, description, steps, source_model,
+                          source_path)
         if self.approval_required:
             self.pending[self.slugify(name)] = md
             return f"Skill '{self.slugify(name)}' proposed; awaiting owner approval."
@@ -93,11 +106,14 @@ class SkillManager:
         self.pending.pop(self.slugify(name), None)
         return f"Skill '{self.slugify(name)}' rejected."
 
-    def create_or_update(self, name: str, description: str, steps: str) -> str:
+    def create_or_update(self, name: str, description: str, steps: str,
+                         source_model: str = "manual",
+                         source_path: str = "manual") -> str:
         """Owner-direct create/edit from dashboard (approval gate is for
         agent-proposed skills, not the owner's own edits)."""
         slug = self.slugify(name)
-        return self._save(slug, self._render(name, description, steps))
+        return self._save(slug, self._render(name, description, steps,
+                                             source_model, source_path))
 
     def delete(self, name: str) -> str:
         slug = self.slugify(name)

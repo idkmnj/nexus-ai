@@ -33,6 +33,8 @@ def deterministic_issues(task: str, final: str, tool_log) -> list:
             issues.append(
                 f"last tool ({tool_log[-1].get('tool')}) failed "
                 f"({last[:120]}) but the answer does not acknowledge it")
+    if re.search(r"\b(TODO|FIXME|XXX)\b|سأكمل لاحق|باقي التنفيذ", final):
+        issues.append("answer contains unfinished-work markers")
     if any(w in final.lower() for w in _CLAIM_FILE):
         wrote = any(e.get("tool") == "file_write" and
                     not str(e.get("result", "")).startswith("ERROR")

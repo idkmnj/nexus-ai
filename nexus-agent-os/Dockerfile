@@ -31,7 +31,6 @@ ENV NEXUS_ENV=production \
 # port to loopback on the host and put Caddy/nginx HTTPS in front
 # (see docker-compose.yml + DEPLOY.md). Never expose 8765 publicly raw.
 EXPOSE 8765
-VOLUME ["/app/users", "/app/profiles"]
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
   CMD curl -fsS "http://127.0.0.1:${PORT:-8765}/healthz" || exit 1
 CMD ["python3", "run.py", "--web"]
