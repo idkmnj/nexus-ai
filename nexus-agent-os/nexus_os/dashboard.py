@@ -34,24 +34,44 @@ PAGE = r"""<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8">
 <title>NEXUS Agent OS — وكيل ذكاء اصطناعي ذاتي بذاكرة ومهارات</title><!--SEO_META-->
 <style>
 *{box-sizing:border-box}
-body{font-family:system-ui;background:#0a1220;color:#eef;margin:0;padding:14px}
-.layout{display:grid;grid-template-columns:290px minmax(0,1fr) 350px;gap:14px;
-align-items:start;max-width:1720px;margin:0 auto}
-.col{display:flex;flex-direction:column;gap:14px;min-width:0}
-.card{background:#131e33;border:1px solid #26355a;border-radius:14px;padding:16px;margin:0}
+html,body{height:100%}
+body{font-family:system-ui;background:#070d1a;color:#eef;margin:0;padding:0;
+background-image:radial-gradient(900px 500px at 85% -10%,#1d2c5c33,transparent),
+radial-gradient(700px 500px at 0% 110%,#3b1d5c33,transparent)}
+.layout{display:grid;grid-template-columns:290px minmax(0,1fr) 350px;gap:0;
+align-items:stretch;max-width:none;margin:0;height:100vh;height:100dvh}
+.col{display:flex;flex-direction:column;gap:12px;min-width:0;overflow-y:auto;
+padding:14px;scrollbar-width:thin}
+.col.sidebar{background:#0b1428;border-inline-end:1px solid #26355a}
+.col.inspector{background:#0b1428;border-inline-start:1px solid #26355a}
+.col.workspace{background:transparent}
+.card{background:#111c33;border:1px solid #26355a;border-radius:14px;padding:16px;margin:0;flex:none}
 .card h2{margin-top:0;font-size:1.08em}
+.topbar{display:flex;align-items:center;gap:12px;background:#111c33;
+border:1px solid #26355a;border-radius:14px;padding:10px 14px;flex:none}
+.topbar img{width:46px;height:46px;border-radius:50%;object-fit:cover;
+border:2px solid #7c5cff;background:#f4f4f4}
+.topbar div{flex:1;min-width:0}.topbar b{display:block;font-size:1.05em}
+.topbar span{color:#b9c6e8;font-size:.85em}
+.chatcard{border-color:#3a4f8f;box-shadow:0 8px 30px #0006}
+#task{font-size:1.02em;border-radius:12px;padding:12px;resize:vertical}
+#out{background:#0a1428;border:1px solid #26355a;border-radius:12px;
+padding:12px;min-height:90px;max-height:46vh;overflow-y:auto}
+#tree,#log{background:#0a1428;border:1px solid #26355a;border-radius:12px;
+padding:12px;max-height:32vh;overflow-y:auto}
 textarea,input,select{width:100%;background:#0d1730;color:#eef;border:1px solid #33477a;
 border-radius:8px;padding:8px;margin:4px 0 10px}
 button{background:#7c5cff;color:#fff;border:0;border-radius:8px;padding:8px 14px;cursor:pointer;margin:2px}
+button:hover{filter:brightness(1.12)}
 button.secondary{background:#26355a}
 button.nav{display:block;width:100%;text-align:right;background:transparent;
-border:1px solid #26355a;color:#dbe6ff;margin:4px 0}
-button.nav:hover{background:#1b2a4a}
+border:1px solid transparent;color:#dbe6ff;margin:2px 0;padding:9px 10px}
+button.nav:hover{background:#1b2a4a;border-color:#26355a}
 label{font-size:.9em;color:#b9c6e8}pre{white-space:pre-wrap;word-break:break-word}
 #providerStatus{font-size:1.05em;margin:10px 0}.ok{color:#3ddc84}.bad{color:#ff6b6b}
 .row{display:flex;gap:10px}.row>div{flex:1;min-width:0}
 .identity{position:relative;border-radius:14px;overflow:hidden;border:1px solid #26355a;
-background:#f4f4f4;min-height:250px}
+background:#f4f4f4;min-height:230px;flex:none}
 .identity img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .identity .caption{position:absolute;inset-inline:0;bottom:0;padding:26px 14px 12px;
 background:linear-gradient(transparent,rgba(5,10,24,.88));color:#fff}
@@ -62,9 +82,14 @@ background:linear-gradient(transparent,rgba(5,10,24,.88));color:#fff}
 .counter b{display:block;font-size:1.35em;color:#fff}
 .counter span{color:#b9c6e8;font-size:.82em}
 @media(max-width:1180px){.layout{grid-template-columns:250px minmax(0,1fr)}
-.col.inspector{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}}
-@media(max-width:760px){.layout{grid-template-columns:minmax(0,1fr)}
-.col.inspector{display:flex}}
+.col.inspector{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));
+border-inline-start:0;border-top:1px solid #26355a}
+.layout{height:auto;min-height:100dvh}.col{overflow:visible}}
+@media(max-width:760px){.layout{display:flex;flex-direction:column;height:auto}
+.col{overflow:visible;padding:10px}
+.col.workspace{order:1}.col.sidebar{order:2;border-inline-end:0}
+.col.inspector{order:3;display:flex}
+.identity{min-height:170px}.topbar span{display:none}}
 </style>
 <div class="layout">
 <aside class="col sidebar">
@@ -119,6 +144,40 @@ background:linear-gradient(transparent,rgba(5,10,24,.88));color:#fff}
 
 </aside>
 <main class="col workspace">
+<div class="topbar"><img src="/assets/identity.jpg" alt="هوية NEXUS">
+<div><b>🌌 NEXUS Agent</b><span>مساحة عمل الوكيل — محادثة وتنفيذ وذاكرة</span></div>
+<button class="secondary" onclick="go('sec-provider')">🧠 النموذج</button>
+<button class="secondary" onclick="go('sec-account')">👤 الحساب</button></div>
+<div class="card chatcard" id="sec-chat"><h2>💬 المحادثة والتنفيذ</h2><textarea id="task" rows="3" placeholder="اكتب مهمة..."></textarea>
+<button onclick="send()">تنفيذ</button>
+<button class="secondary" id="micBtn" onclick="toggleMic()">🎤 تحدّث</button>
+<label><input type="checkbox" id="voiceReply" style="width:auto" onchange="saveSafety()"> 🔊 رد صوتي</label>
+<select id="voiceLang" style="width:auto" onchange="saveSafety()">
+<option value="ar-IQ">عراقي ar-IQ</option><option value="ar-SA">عربي ar-SA</option>
+<option value="ar-EG">مصري ar-EG</option><option value="en-US">English en-US</option></select>
+<div id="voiceState" style="color:#b9c6e8;font-size:.9em"></div>
+<div id="confirmBox" style="display:none;border:1px solid #ff6b6b;border-radius:10px;padding:10px;margin:8px 0">
+<pre id="confirmText"></pre>
+<button onclick="confirmProceed()">✅ متابعة (تأكيد صريح)</button>
+<button class="secondary" onclick="confirmCancel()">✖ إلغاء</button></div>
+<hr><h3>🛡️ وضع الأمان (محفوظ دائماً بحسابك وSOUL.md)</h3>
+<select id="safetyMode" onchange="saveSafety()">
+<option value="restricted">🔒 مقيّد Restricted — الخطير جداً مرفوض</option>
+<option value="unrestricted">🔓 غير مقيّد Unrestricted — تنبيه خبير + تأكيد قبل الخطير جداً</option></select>
+<div id="safetyState" style="color:#b9c6e8;font-size:.9em"></div>
+<p style="color:#b9c6e8;font-size:.85em">قبل أي إجراء مهم أو خطير يوضّح الوكيل ماذا سيفعل ولماذا
+والخطوات والأثر المتوقع، مع متابعة/إلغاء. في الوضع غير المقيد يتوقف الأمر الخطير جداً
+بتنبيه «راجع شخص خبير رجاءً قبل تنفيذ هذا الأمر» ولا يتابع إلا بتأكيدك الصريح.
+يبقى الحظر الدائم للأعمال غير القانونية أو المدمّرة للغير بأي وضع.
+إخلاء مسؤولية: أسلوب وشخصية الـAPI السحابي تحددها أنت وحدك وأنت المسؤول عن استخدامها
+وعن أي إجراء تؤكّد تنفيذه، وسياسات المزوّد الخارجي تبقى سارية.
+الصوت يعمل بواجهة متصفحك (Web Speech API) إن دعمها؛ التعرف على الكلام قد يعالجه
+مزود متصفحك، ولا يُرسل صوتك لخادمنا.</p>
+<button class="secondary" onclick="stopRun()">⏹ إيقاف</button>
+<button class="secondary" onclick="steerRun()">✏️ تعديل أثناء التشغيل</button>
+<div id="routeInfo" style="color:#b9c6e8"></div><pre id="out"></pre></div>
+<div class="card" id="sec-tree"><h2>🌳 شجرة التفكير والأدوات (حية)</h2><pre id="tree"></pre></div>
+<div class="card" id="sec-log"><h2>سجل الأدوات</h2><pre id="log"></pre></div>
 <div class="card" id="sec-provider"><h2>🧠 محرك الذكاء (LLM Provider)</h2>
 <div id="providerStatus">⚪ حالة الاتصال: لم تُفحص بعد</div>
 <h3>🎛️ منتقي النماذج الموحّد — ابدأ فوراً أو بدّل بضغطة</h3>
@@ -251,36 +310,6 @@ Diffusion المحلي يخضع لإعدادات تشغيله المحلية. ا
 <button class="secondary" onclick="imgTest()">🔌 فحص مزوّد الصور</button>
 <pre id="imgSettingsOut"></pre></div>
 
-<div class="card" id="sec-chat"><h2>المحادثة</h2><textarea id="task" rows="3" placeholder="اكتب مهمة..."></textarea>
-<button onclick="send()">تنفيذ</button>
-<button class="secondary" id="micBtn" onclick="toggleMic()">🎤 تحدّث</button>
-<label><input type="checkbox" id="voiceReply" style="width:auto" onchange="saveSafety()"> 🔊 رد صوتي</label>
-<select id="voiceLang" style="width:auto" onchange="saveSafety()">
-<option value="ar-IQ">عراقي ar-IQ</option><option value="ar-SA">عربي ar-SA</option>
-<option value="ar-EG">مصري ar-EG</option><option value="en-US">English en-US</option></select>
-<div id="voiceState" style="color:#b9c6e8;font-size:.9em"></div>
-<div id="confirmBox" style="display:none;border:1px solid #ff6b6b;border-radius:10px;padding:10px;margin:8px 0">
-<pre id="confirmText"></pre>
-<button onclick="confirmProceed()">✅ متابعة (تأكيد صريح)</button>
-<button class="secondary" onclick="confirmCancel()">✖ إلغاء</button></div>
-<hr><h3>🛡️ وضع الأمان (محفوظ دائماً بحسابك وSOUL.md)</h3>
-<select id="safetyMode" onchange="saveSafety()">
-<option value="restricted">🔒 مقيّد Restricted — الخطير جداً مرفوض</option>
-<option value="unrestricted">🔓 غير مقيّد Unrestricted — تنبيه خبير + تأكيد قبل الخطير جداً</option></select>
-<div id="safetyState" style="color:#b9c6e8;font-size:.9em"></div>
-<p style="color:#b9c6e8;font-size:.85em">قبل أي إجراء مهم أو خطير يوضّح الوكيل ماذا سيفعل ولماذا
-والخطوات والأثر المتوقع، مع متابعة/إلغاء. في الوضع غير المقيد يتوقف الأمر الخطير جداً
-بتنبيه «راجع شخص خبير رجاءً قبل تنفيذ هذا الأمر» ولا يتابع إلا بتأكيدك الصريح.
-يبقى الحظر الدائم للأعمال غير القانونية أو المدمّرة للغير بأي وضع.
-إخلاء مسؤولية: أسلوب وشخصية الـAPI السحابي تحددها أنت وحدك وأنت المسؤول عن استخدامها
-وعن أي إجراء تؤكّد تنفيذه، وسياسات المزوّد الخارجي تبقى سارية.
-الصوت يعمل بواجهة متصفحك (Web Speech API) إن دعمها؛ التعرف على الكلام قد يعالجه
-مزود متصفحك، ولا يُرسل صوتك لخادمنا.</p>
-<button class="secondary" onclick="stopRun()">⏹ إيقاف</button>
-<button class="secondary" onclick="steerRun()">✏️ تعديل أثناء التشغيل</button>
-<div id="routeInfo" style="color:#b9c6e8"></div><pre id="out"></pre></div>
-<div class="card" id="sec-tree"><h2>🌳 شجرة التفكير والأدوات (حية)</h2><pre id="tree"></pre></div>
-<div class="card" id="sec-log"><h2>سجل الأدوات</h2><pre id="log"></pre></div>
 <div class="card" id="sec-scenarios"><h2>🚀 السيناريوهات: خلفية / أدوار / فريق / تعلّم / بيانات</h2>
 <p style="color:#b9c6e8;font-size:.9em">مهام خلفية تعمل خطوة بخطوة وتسلّم نتيجة جاهزة،
 وكلاء فرعيون بأدوار متوازية، فريق وكلاء يتحاور (تخطيط/تنفيذ/فحص/تنبيه)،

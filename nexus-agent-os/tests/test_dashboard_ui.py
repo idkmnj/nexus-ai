@@ -68,6 +68,19 @@ class DashboardUiTest(unittest.TestCase):
                         "sec-status", "sec-scenarios", "cntSkills"):
             self.assertIn(section, PAGE)
 
+    def test_agreed_three_panel_composition_chat_first(self):
+        # Agreed desktop composition: cat identity sidebar, chat/agent
+        # stream first in main workspace, inspector panel; provider and
+        # settings below the chat, never burying it.
+        self.assertIn('class="col sidebar"', PAGE)
+        self.assertIn('class="col workspace"', PAGE)
+        self.assertIn('class="col inspector"', PAGE)
+        self.assertIn('class="topbar"', PAGE)
+        self.assertLess(PAGE.index('id="sec-chat"'), PAGE.index('id="sec-provider"'))
+        self.assertLess(PAGE.index('id="sec-chat"'), PAGE.index('id="sec-gateway"'))
+        self.assertLess(PAGE.index('id="sec-tree"'), PAGE.index('id="sec-provider"'))
+        self.assertIn('grid-template-columns:290px minmax(0,1fr) 350px', PAGE)
+
     def test_state_counters_are_real(self):
         self.tenants.register("uiuser", "ui-pass-123")
         token = self.tenants.login("uiuser", "ui-pass-123")
