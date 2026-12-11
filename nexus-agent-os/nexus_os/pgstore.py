@@ -112,6 +112,7 @@ class PgStateStore:
         """{rel_path: bytes} for managed files (SQLite via backup API
         so a live sessions.db is copied consistently)."""
         out = {}
+        skipped = set()
         for top in MANAGED_DIRS:
             base = self.root / top
             if not base.exists():
@@ -126,14 +127,17 @@ class PgStateStore:
                 rel = path.relative_to(self.root).as_posix()
                 try:
                     if path.stat().st_size > MAX_FILE_BYTES:
+                        skipped.add(rel)
                         continue
                     if path.suffix == ".db":
                         data = self._sqlite_snapshot(path)
                     else:
                         data = path.read_bytes()
                 except (OSError, sqlite3.Error):
-                    continue  # vanished mid-scan; next sync catches it
+                    skipped.add(rel)
+                    continue
                 out[rel] = data
+        self._skipped = skipped
         return out
 
     @staticmethod
@@ -203,6 +207,7 @@ class PgStateStore:
             # matches what was restored. Extra local files make the
             # hashes differ, so they still reconcile on next sync.
             self._fingerprints = fingerprints
+            self._reconciled = True
             return {"enabled": True, "restored": restored}
 
     def sync(self) -> dict:
@@ -249,7 +254,9 @@ class PgStateStore:
                     uploaded += 1
                 deleted = 0
                 for rel in remote:
-                    if rel not in local and _safe_rel(rel):
+                    if rel not in local and _safe_rel(rel) and \
+                            rel not in getattr(self, "_skipped", set()) and \
+                            getattr(self, "_reconciled", False):
                         cur.execute(
                             "DELETE FROM nexus_state_files WHERE path=%s",
                             (rel,))
@@ -262,6 +269,7 @@ class PgStateStore:
             # and fingerprints stay at the last known-good state, so
             # the next sync retries instead of skipping real changes.
             self._fingerprints = dict(hashes)
+            self._reconciled = True
             self.last_sync = time.time()
             self.last_error = None
             return {"enabled": True, "uploaded": uploaded,
@@ -277,6 +285,7 @@ class PgStateStore:
         if not self.enabled:
             return {"enabled": False}
         result = self.restore()
+        self._reconciled = True
         if result["restored"] == 0:
             result = {**self.sync(), "migrated": True}
         return result
@@ -284,8 +293,11 @@ class PgStateStore:
     def start_background(self, interval=None):
         if not self.enabled or self._thread:
             return None
-        interval = interval or int(
-            os.environ.get("NEXUS_PG_SYNC_SECONDS", "15"))
+        try:
+            interval = max(5, int(interval or os.environ.get(
+                "NEXUS_PG_SYNC_SECONDS", "15")))
+        except ValueError:
+            interval = 15
 
         def loop():
             while not self._stop.wait(interval):

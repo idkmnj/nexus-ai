@@ -123,12 +123,16 @@ class SessionStore:
         # Secrets are redacted BEFORE storage: a key pasted in chat is
         # never persisted in the session archive.
         content = redact(str(content))[:20000]
-        self.conn.execute("INSERT INTO messages(session,role,content,ts) VALUES(?,?,?,?)",
+        cur = self.conn.execute("INSERT INTO messages(session,role,content,ts) VALUES(?,?,?,?)",
                           (session, role, content, time.time()))
         if self.fts:
-            self.conn.execute("INSERT INTO messages_fts(content,session,role) VALUES(?,?,?)",
-                              (content, session, role))
+            self.conn.execute("INSERT INTO messages_fts(rowid,content,session,role) VALUES(?,?,?,?)",
+                              (cur.lastrowid, content, session, role))
         # Retention: prune oldest beyond the per-user cap.
+        if self.fts:
+            self.conn.execute(
+                "DELETE FROM messages_fts WHERE rowid IN (SELECT id FROM messages "
+                "ORDER BY id DESC LIMIT -1 OFFSET ?)", (MAX_STORED_MESSAGES,))
         self.conn.execute(
             "DELETE FROM messages WHERE id IN (SELECT id FROM messages "
             "ORDER BY id DESC LIMIT -1 OFFSET ?)", (MAX_STORED_MESSAGES,))

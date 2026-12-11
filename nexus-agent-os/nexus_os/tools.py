@@ -76,10 +76,18 @@ class SnapshotStore:
         entries.append(entry)
         # prune blobs beyond keep
         for old in entries[:-self.keep]:
-            if old.get("blob"):
-                (self.dir / old["blob"]).unlink(missing_ok=True)
+            blob = self._blob_path(old.get("blob"))
+            if blob:
+                blob.unlink(missing_ok=True)
         self._save(entries)
         return snap_id
+
+    def _blob_path(self, blob):
+        # Manifest lives in tenant-writable workspace: never trust it.
+        if not isinstance(blob, str) or not re.fullmatch(r"[0-9a-f]{12}\.blob", blob):
+            return None
+        p = (self.dir / blob).resolve()
+        return p if p.parent == self.dir.resolve() else None
 
     def list(self):
         return list(reversed(self._load()))
@@ -95,7 +103,10 @@ class SnapshotStore:
             raise ValueError("snapshot path escapes workspace")
         if entry["existed"]:
             target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(self.dir / entry["blob"], target)
+            blob = self._blob_path(entry.get("blob"))
+            if blob is None or not blob.is_file():
+                raise ValueError("snapshot blob invalid")
+            shutil.copyfile(blob, target)
             return f"Rolled back {entry['path']} to snapshot {snap_id}"
         target.unlink(missing_ok=True)
         return f"Rolled back {entry['path']} (file did not exist before)"
@@ -167,7 +178,8 @@ class SandboxBackend:
                  "--tmpfs", "/tmp",
                  "--bind", str(cwd), "/work", "--chdir", "/work",
                  "--unshare-user", "--unshare-net", "--unshare-ipc",
-                 "--unshare-uts", "--die-with-parent", "--clearenv",
+                 "--unshare-uts", "--unshare-pid", "--cap-drop", "ALL",
+                 "--new-session", "--die-with-parent", "--clearenv",
                  "--setenv", "PATH", "/usr/bin:/bin",
                  "--setenv", "HOME", "/work",
                  "--setenv", "LANG", "C.UTF-8",
@@ -185,6 +197,11 @@ class SandboxBackend:
                                   capture_output=True, text=True,
                                   timeout=timeout)
         else:
+            import os
+            if os.environ.get("NEXUS_ENV") == "production" or \
+                    os.environ.get("NEXUS_MULTI_TENANT") == "1":
+                return ("BLOCKED: sandbox unavailable (bubblewrap missing); "
+                        "terminal/python disabled in production.")
             if self._ESCAPE.search(command or ""):
                 return ("BLOCKED: command references paths outside the "
                         "workspace sandbox.")

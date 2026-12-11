@@ -126,6 +126,12 @@ def ssrf_block_reason(url: str):
                 except ValueError:
                     pass
     for ip in ips:
+        mapped = getattr(ip, "ipv4_mapped", None) or getattr(ip, "sixtofour", None)
+        if mapped is not None:
+            ip = mapped
+        if ip in ipaddress.ip_network("100.64.0.0/10") or \
+                ip in ipaddress.ip_network("64:ff9b::/96"):
+            return "CGNAT/NAT64 address blocked"
         if ip.is_link_local or ip.is_multicast or ip.is_unspecified:
             return "link-local/metadata address blocked"
         if str(ip) in ("100.100.100.200", "fd00:ec2::254"):

@@ -67,6 +67,13 @@ class TelegramAdapter:
             msg = update.get("message") or {}
             text, chat = msg.get("text"), (msg.get("chat") or {}).get("id")
             if text and chat:
+                import os
+                allow = {x.strip() for x in os.environ.get(
+                    "NEXUS_TELEGRAM_ALLOWLIST", "").split(",") if x.strip()}
+                if allow and str(chat) not in allow:
+                    continue
+                if not allow and os.environ.get("NEXUS_ENV") == "production":
+                    continue
                 answer = self.gateway.handle("telegram", str(chat), text)
                 self._api("sendMessage", {"chat_id": chat, "text": answer[:4000]})
         return next_offset

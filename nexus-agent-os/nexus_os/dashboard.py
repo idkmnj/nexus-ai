@@ -223,10 +223,11 @@ button.nav.active{background:#12203a;border-color:#19c8f5;color:#fff}
 <div><b>محادثة جديدة</b><span>NEXUS Agent — مساحة عمل الوكيل</span></div>
 </div>
 <div class="card" id="sec-options"><h2>كل الخيارات — كل ما أضفناه</h2>
-<div class="opt-group">العمل</div><div class="opt-grid"><button class="opt-tile" onclick="go('sec-chat')"><b>لوحة القيادة</b><span>حالة الوكيل والمحادثات</span></button><button class="opt-tile" onclick="go('sec-scenarios')"><b>كانبان</b><span>مهام بلا عمود أعمدة</span></button><button class="opt-tile" onclick="go('sec-cron')"><b>الأتمتة</b><span>مهام مجدولة تعمل وحدها</span></button></div>
+<div class="opt-group">العمل</div><div class="opt-grid"><button class="opt-tile" onclick="go('sec-chat')"><b>لوحة القيادة</b><span>حالة الوكيل والمحادثات</span></button><button class="opt-tile" onclick="go('sec-scenarios')"><b>كانبان</b><span>مهام وخلفية وأدوار</span></button><button class="opt-tile" onclick="go('sec-cron')"><b>الأتمتة</b><span>مهام مجدولة تعمل وحدها</span></button></div>
 <div class="opt-group">العقل</div><div class="opt-grid"><button class="opt-tile" onclick="go('sec-skills')"><b>المهارات</b><span>مهارات يتعلمها ويعيد استخدامها</span></button><button class="opt-tile" onclick="go('sec-memory')"><b>الذاكرة</b><span>SOUL وUSER والذاكرة</span></button><button class="opt-tile" onclick="go('sec-capabilities')"><b>القدرات</b><span>فريق البوتات وتقسيم المهام والتدريب</span></button><button class="opt-tile" onclick="go('sec-capabilities')"><b>استوديو التدريب</b><span>بيانات وتقييم وتدريب</span></button></div>
 <div class="opt-group">الأدوات</div><div class="opt-grid"><button class="opt-tile" onclick="go('sec-tree')"><b>المتصفح</b><span>بحث وجلب بمصادر</span></button><button class="opt-tile" onclick="go('sec-log')"><b>الطرفية</b><span>اختبار الوكيل وأوامره</span></button><button class="opt-tile" onclick="go('sec-account')"><b>الجهاز</b><span>اقتران وأوامر بموافقتك</span></button><button class="opt-tile" onclick="go('sec-images')"><b>الوسائط</b><span>صور وستوري بورد ومقاطع</span></button></div>
 <div class="opt-group">التحكم</div><div class="opt-grid"><button class="opt-tile" onclick="go('sec-account')"><b>الموافقات</b><span>Allow / Deny لكل أمر حساس</span></button><button class="opt-tile" onclick="go('sec-social')"><b>البوابات</b><span>تيليجرام وواتساب وديسكورد</span></button><button class="opt-tile" onclick="go('sec-provider')"><b>الإعدادات</b><span>المحركات والمسارات والمفاتيح</span></button><button class="opt-tile" onclick="go('sec-gateway')"><b>السطح العام الحر</b><span>محادثة بلا بيانات</span></button></div>
+<div class="opt-group">الأمان والبيانات</div><div class="opt-grid"><button class="opt-tile" onclick="go('sec-safety')"><b>وضع الأمان</b><span>Restricted / Unrestricted</span></button><button class="opt-tile" onclick="go('sec-status')"><b>الحالة</b><span>نبض وعدّادات حية</span></button><button class="opt-tile" onclick="go('sec-search')"><b>البحث الهجين</b><span>ذاكرة وجلسات</span></button><button class="opt-tile" onclick="go('sec-plugins')"><b>الإضافات</b><span>Plugins محلية</span></button><button class="opt-tile" onclick="go('sec-snaps')"><b>الاستعادة</b><span>لقطات وتراجع</span></button><button class="opt-tile" onclick="go('sec-privacy')"><b>الخصوصية</b><span>بياناتك وتصديرها</span></button></div>
 <p style="color:#8fa3c0;font-size:.85em">أوامر سريعة: /ذاكرة: · /مهارة: · /مهمة: · /تذكير: · مزاج: · restricted · unrestricted · normal — اكتبها في خانة المحادثة تحت.</p></div>
 <div class="card chatcard" id="sec-chat"><h2>💬 المحادثة والتنفيذ</h2><div class="composer"><textarea id="task" rows="2" placeholder="اكتب للوكيل... (/ للأوامر السريعة)"></textarea><button class="secondary" onclick="go('sec-images')">إرفاق</button><button onclick="send()">إرسال</button></div>
 <button class="secondary" id="micBtn" onclick="toggleMic()">🎤 تحدّث</button>
@@ -599,17 +600,17 @@ function go(id){const el=document.getElementById(id);if(el)el.scrollIntoView({be
 function newSession(){const t=document.getElementById('task'),o=document.getElementById('out');if(t)t.value='';if(o)o.textContent='';go('sec-chat');if(t)t.focus();}
 function filterNav(){const q=(document.getElementById('sessionSearch').value||'').trim();document.querySelectorAll('#mainNav button.nav').forEach(b=>{b.style.display=(!q||b.textContent.includes(q))?'':'none';});}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-async function api(path, opts){const r=await fetch(path,opts);return r.json()}
+async function api(path, opts){try{const r=await fetch(path,opts);return await r.json()}catch(e){return {error:'تعذر الاتصال بالخادم'}}} 
 function post(path,data){return api(path,{method:'POST',
  headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})}
-function loadSlot(){
+function loadSlot(){if(!PROVIDERS||!PROVIDERS.slots[slot.value])return;
  const s=PROVIDERS.slots[slot.value];
  provider.value=s.provider; baseUrl.value=s.base_url; model.value=s.model;
  apiKey.value=''; clearKey.checked=false;
  apiKey.placeholder=s.has_key?'•••••••• محفوظ — اتركه فارغاً للإبقاء عليه':'الصق المفتاح هنا';
  providerStatus.textContent='⚪ '+s.label+' · '+s.model+(s.has_key?' · مفتاح محفوظ 🔑':' · بدون مفتاح');
  providerStatus.className='';}
-function applyPreset(){
+function applyPreset(){if(!PROVIDERS)return;
  const p=PROVIDERS.presets[provider.value];
  if(p){baseUrl.value=p.base_url; if(p.model)model.value=p.model;}}
 function providerPayload(){return {slot:slot.value,provider:provider.value,
@@ -668,7 +669,7 @@ function renderCatalog(){
  catalogModel.innerHTML=list.map(m=>'<option value="'+esc(m.id)+'">'+
   esc(m.label)+'</option>').join('');
  catalogNote.textContent=list.length?list[0].availability:'';}
-function choosePath(p){CURPATH=p;renderCatalog();
+async function choosePath(p){CURPATH=p;renderCatalog();await post('/api/provider/path',{path:p});
  pickerOut.textContent=p==='api'?
   '🌐 مسار API فقط: اختر نموذجاً من الكتالوج وطبّقه — البديل داخل API فقط.':
   '💻 مسار محلي فقط: شغّل Ollama/LM Studio/llama.cpp ونزّل النموذج، ثم طبّقه — البديل محلي فقط.';}
@@ -949,7 +950,7 @@ async function deleteCron(){await post('/api/cron/delete',{id:cronDeleteId.value
 async function auth(action){
  const r=await post('/api/auth/'+action,{username:authUser.value,password:authPass.value});
  if(r.error){authState.textContent='🔴 '+r.error;return}
- PROVIDERS=null; refresh();}
+ PROVIDERS=null;window.GW_LOADED=window.IMG_LOADED=window.CAP_LOADED=window.SAFETY_LOADED=0;refresh();}
 async function setMode(){const r=await post('/api/mode',{mode:modeSel.value});
  if(r.error)deviceState.textContent='🔴 '+r.error; refresh();}
 async function pairCode(){const r=await post('/api/pair',{});
@@ -976,7 +977,7 @@ async function exportData(){const r=await api('/api/data/export');
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
  a.download='my-nexus-data.json';a.click();}
 async function scQueue(){const r=await post('/api/scenarios/queue',{task:scTask.value});
- scOut.textContent=r.error?('🔴 '+r.error):('🌙 أُضيفت للخلفية: '+r.item.id+' ('+r.item.status+')');refresh();}
+ scOut.textContent=r.error?('🔴 '+r.error):(r.confirmation_required?('⏸️ '+r.warning+' أكّد من بطاقة المحادثة أولاً'):(r.refused?('🔴 '+r.refused):('🌙 أُضيفت للخلفية: '+r.item.id+' ('+r.item.status+')')));refresh();}
 async function scRoles(){scOut.textContent='⏳ أدوار متوازية...';
  const r=await post('/api/scenarios/roles',{task:scTask.value});
  scOut.textContent=r.error?('🔴 '+r.error):(r.results||[]).map(x=>x.label+' ['+x.status+' '+x.seconds+'s]\n'+x.answer).join('\n---\n');refresh();}
@@ -1075,7 +1076,7 @@ async function capSplit(){capOut.textContent='⏳ تقسيم وتنفيذ وتس
  capOut.textContent=r.error?('🔴 '+r.error):(r.refused?r.answer:
   '✅ التسليم: '+r.deliverable+(r.cached?' (من الكاش — صفر توكنات)':'')+
   '\n'+(r.deliverable_text||''));refresh();}
-async function capExport(){const r=await api('/api/capabilities/sync/export');
+async function capExport(){const r=await post('/api/capabilities/sync/export',{});
  capBundle.value=JSON.stringify(r);capOut.textContent='✅ حزمة سياق جاهزة (بلا مفاتيح/توكنات) — انسخها للجهاز/السحابة الأخرى.';}
 async function capImport(){if(!confirm('استيراد الحزمة يطبّق الذاكرة والمهارات والفريق على مساحتك. متابعة صريحة؟'))return;
  try{const r=await post('/api/capabilities/sync/import',
@@ -2016,6 +2017,8 @@ def make_handler(agent, profile, scheduler, token=None, config=None,
                 return self._cap_dispatch(ag, owner, sched, tenant, path, data)
             if path in ("/api/remote/telegram", "/api/remote/whatsapp"):
                 secret = os.environ.get("NEXUS_REMOTE_WEBHOOK_SECRET", "")
+                if not secret and os.environ.get("NEXUS_ENV") == "production":
+                    return self._json({"error": "webhook secret not configured"}, 503)
                 if secret and not hmac.compare_digest(
                         self.headers.get("X-Nexus-Webhook-Secret", ""),
                         secret):

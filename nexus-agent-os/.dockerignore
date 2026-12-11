@@ -1,4 +1,6 @@
-.env
+.env*
+!.env.example
+!.env.production.example
 users/
 profiles/
 __pycache__/

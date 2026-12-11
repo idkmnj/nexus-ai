@@ -216,7 +216,7 @@ def run_daemon(config, profile, agent, scheduler):
     _deliver = _soc.background_notify(profile)
     def notify_all(source, chat_id, text):
         notify(source, chat_id, text)  # env-token adapters + local log
-        _deliver(source, text)         # dashboard-linked bot channels
+        _deliver(source, chat_id, text)         # dashboard-linked bot channels
     engine.queue.notify = notify_all
     scheduler.start(agent, notify=notify_all)
     engine.queue.start_worker(agent)

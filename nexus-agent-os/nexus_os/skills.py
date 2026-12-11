@@ -58,14 +58,17 @@ class SkillManager:
 
     def load(self, name: str) -> str:
         for s in self.list_skills():
-            if s.name == name:
+            if s.name == name or self.slugify(s.name) == self.slugify(name):
                 return s.body()
         raise KeyError(f"Unknown skill: {name}")
 
     @staticmethod
     def slugify(name: str) -> str:
         slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
-        return slug or "skill"
+        if slug:
+            return slug
+        import hashlib
+        return "skill-" + hashlib.sha256(name.encode()).hexdigest()[:10]
 
     @staticmethod
     def _one_line(text: str, cap: int = 200) -> str:

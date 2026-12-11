@@ -135,6 +135,8 @@ class TenantStore:
         username = (username or "").strip()
         if not _USERNAME.match(username):
             raise ValueError("username: 3-32 chars [A-Za-z0-9_.-]")
+        if len(password or "") > 256:
+            raise ValueError("password too long")
         if len(password or "") < 8:
             raise ValueError("password must be at least 8 characters")
         data = self._load()

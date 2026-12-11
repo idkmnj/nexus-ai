@@ -92,8 +92,17 @@ def slot_config(config, slot: str, temperature=None, max_tokens=None) -> Provide
              or preset.get("model", ""))
     api_key_env = yaml("api_key_env") or preset.get("api_key_env", "")
     # Key lookup: per-slot, generic, then the preset's own variable.
-    api_key = _env(config, f"LLM_{up}_API_KEY", "LLM_API_KEY",
-                   preset.get("api_key_env", ""), api_key_env)
+    bound = _env(config, f"LLM_{up}_KEY_PROVIDER")
+    bound_host = _env(config, f"LLM_{up}_KEY_HOST")
+    host = urlparse(base_url).hostname or ""
+    key_ok = provider not in ("pollinations", "mock") and (
+        not bound or (bound == provider and (not bound_host or bound_host == host)))
+    api_key = ""
+    if provider not in ("pollinations", "mock"):
+        if key_ok:
+            api_key = _env(config, f"LLM_{up}_API_KEY", "LLM_API_KEY")
+        if not api_key:
+            api_key = _env(config, preset.get("api_key_env", ""), api_key_env)
     return ProviderConfig(
         name=provider, model=model, base_url=base_url,
         api_key_env=api_key_env, api_key=api_key,
@@ -233,6 +242,7 @@ def update_slot(config, slot: str, provider: str, base_url: str, model: str,
         raise ValueError("Model Name مطلوب")
     up = slot.upper()
     from . import model_paths as mp
+    old = slot_config(config, slot)
     updates = {
         f"LLM_{up}_PROVIDER": provider,
         f"LLM_{up}_BASE_URL": base_url,
@@ -243,8 +253,17 @@ def update_slot(config, slot: str, provider: str, base_url: str, model: str,
         updates["LLM_PATH"] = mp.provider_path(provider)
     if clear_key:
         updates[f"LLM_{up}_API_KEY"] = None
+        updates[f"LLM_{up}_KEY_PROVIDER"] = None
+        updates[f"LLM_{up}_KEY_HOST"] = None
     elif api_key:
         updates[f"LLM_{up}_API_KEY"] = _validate_value(api_key)
+        updates[f"LLM_{up}_KEY_PROVIDER"] = provider
+        updates[f"LLM_{up}_KEY_HOST"] = urlparse(base_url).hostname or ""
+    elif not _env(config, f"LLM_{up}_KEY_PROVIDER"):
+        # Legacy stored key binds to the provider it was used with,
+        # so switching provider never sends it to the new endpoint.
+        updates[f"LLM_{up}_KEY_PROVIDER"] = old.name
+        updates[f"LLM_{up}_KEY_HOST"] = urlparse(old.base_url).hostname or ""
     write_env(config.root / ".env", updates)
     for key, value in updates.items():
         if value is None:

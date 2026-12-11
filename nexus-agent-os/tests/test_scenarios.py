@@ -101,7 +101,7 @@ class TestRolesTeamLearning(unittest.TestCase):
             self.assertIn("تفضيل", agent.memory.user.read())
             # Approve proposed skill, then rerun it in one touch.
             agent.skills.approve("أفضل الردود القصيرة دائما")
-            answer = engine.rerun_skill("skill")
+            answer = engine.rerun_skill(agent.skills.list_skills()[0].name)
             self.assertTrue(answer)
 
 

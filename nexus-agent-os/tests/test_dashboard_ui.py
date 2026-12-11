@@ -118,7 +118,7 @@ class DashboardUiTest(unittest.TestCase):
         # Counters (real) live in the left inspector now.
         self.assertGreater(PAGE.index('id="cntSkills"'),
                            PAGE.index('class="col inspector"'))
-        self.assertEqual(PAGE.count('class="opt-tile"'), 15)
+        self.assertEqual(PAGE.count('class="opt-tile"'), 21)
 
 
     def test_mobile_three_columns_visible_side_by_side(self):
