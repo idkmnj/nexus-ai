@@ -1,4 +1,4 @@
-# NEXUS Agent OS — production image (pure Python stdlib, no pip deps)
+# NEXUS Agent OS — production image (stdlib + psycopg for Neon Postgres)
 FROM python:3.12-slim
 
 # bubblewrap = tenant terminal/python jail in Web Mode (required public)
@@ -10,6 +10,8 @@ RUN apt-get update \
 RUN useradd --system --create-home --uid 10001 nexus
 
 WORKDIR /app
+# Only dependency: Postgres driver for DATABASE_URL (Neon) state sync.
+RUN pip install --no-cache-dir "psycopg[binary]>=3.2,<4"
 COPY . /app
 # Identity art ships as base64 text (GitHub snapshot pushes are UTF-8
 # only); decode it back to the real JPEG at image build time.

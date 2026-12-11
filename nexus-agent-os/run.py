@@ -122,6 +122,26 @@ def main():
             health_url=health_url, status_path=status_path,
             env_extra={"NEXUS_PROFILE": args.profile}))
 
+    # External Postgres (Neon) durable state: restore accounts/memory
+    # before anything opens them; background-sync changes back. No-op
+    # when DATABASE_URL is unset (local SQLite/files, as before).
+    pgstore = None
+    if args.web or args.daemon:
+        from nexus_os.pgstore import PgStateStore
+        pgstore = PgStateStore(ROOT)
+        if pgstore.enabled:
+            try:
+                info = pgstore.bootstrap()
+                print(f"[pgstore] external Postgres state: {info}",
+                      flush=True)
+                pgstore.start_background()
+                import atexit
+                atexit.register(pgstore.stop)
+            except Exception as e:  # type only: message may hold the URL
+                print(f"[pgstore] WARNING bootstrap failed "
+                      f"({type(e).__name__}); continuing on local state, "
+                      "background sync will retry", flush=True)
+                pgstore.start_background()
     config, profile, agent, scheduler = build_agent(args.profile)
     if args.daemon:
         run_daemon(config, profile, agent, scheduler)

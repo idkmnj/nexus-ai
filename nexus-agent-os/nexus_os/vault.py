@@ -122,6 +122,30 @@ def decrypt(value: str) -> str:
     return data.decode("utf-8")
 
 
+def encrypt_bytes(data: bytes) -> bytes:
+    """Authenticated encryption for binary blobs (Postgres state sync).
+    Returns nonce|tag|ciphertext; integrity checked on decrypt."""
+    key = master_key()
+    nonce = secrets.token_bytes(16)
+    ct = bytes(a ^ b for a, b in zip(data, _keystream(key, nonce, len(data))))
+    tag = hmac.new(key, b"nexus-mac-v1" + nonce + ct,
+                   hashlib.sha256).digest()[:16]
+    return nonce + tag + ct
+
+
+def decrypt_bytes(blob: bytes) -> bytes:
+    if len(blob) < 32:
+        raise ValueError("corrupt encrypted blob")
+    nonce, tag, ct = blob[:16], blob[16:32], blob[32:]
+    key = master_key()
+    expected = hmac.new(key, b"nexus-mac-v1" + nonce + ct,
+                        hashlib.sha256).digest()[:16]
+    if not hmac.compare_digest(tag, expected):
+        raise ValueError("encrypted blob failed integrity check "
+                         "(wrong master key or tampered data)")
+    return bytes(a ^ b for a, b in zip(ct, _keystream(key, nonce, len(ct))))
+
+
 def encrypt_env_file(path: Path) -> int:
     """Migrate plaintext secret values in an .env file to enc:v1: form.
     Returns how many values were encrypted. File ends up chmod 600."""

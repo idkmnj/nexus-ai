@@ -28,6 +28,14 @@ services:
       # change it later: stored user API keys become undecryptable.
       - key: NEXUS_MASTER_KEY
         generateValue: true
+      # External free Postgres (Neon) for durable accounts/memory.
+      # Owner pastes the Neon pooled connection string in the Render
+      # dashboard (sync: false = never stored in this repo). Without
+      # it the service still runs, but state is ephemeral. See
+      # NEON-DEPLOY.md.
+      - key: DATABASE_URL
+        sync: false
     # NOTE: no disk block — persistent disks are a paid Render feature.
-    # On the free plan users/ + profiles/ live on ephemeral storage and
-    # are wiped on redeploy/restart. See RENDER-DEPLOY.md (honest limits).
+    # Durable state instead lives in external Postgres (DATABASE_URL,
+    # Neon free): users/ + profiles/ are restored at boot and synced
+    # back encrypted. Without DATABASE_URL state is ephemeral.
