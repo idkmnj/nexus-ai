@@ -1264,8 +1264,16 @@ def make_handler(agent, profile, scheduler, token=None, config=None,
         def _cors(self):
             # No Allow-Credentials: cookie auth stays same-origin only.
             # Bearer/android-client calls may read responses cross-origin.
+            # Preflight requests never carry Authorization/X-Nexus-Client
+            # themselves; they only list them in
+            # Access-Control-Request-Headers, so check that too or the
+            # browser blocks the real request before it is sent.
+            requested = (self.headers.get(
+                "Access-Control-Request-Headers") or "").lower()
             if (self.headers.get("Authorization", "").startswith("Bearer ")
-                    or self.headers.get("X-Nexus-Client") == "android"):
+                    or self.headers.get("X-Nexus-Client") == "android"
+                    or "x-nexus-client" in requested
+                    or "authorization" in requested):
                 self.send_header("Access-Control-Allow-Origin", "*")
                 self.send_header("Access-Control-Allow-Headers",
                                  "Authorization, Content-Type, X-Nexus-Client, X-LLM-Api-Key")

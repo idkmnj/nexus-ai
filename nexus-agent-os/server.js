@@ -61,8 +61,14 @@ export function createApp({ pool, env = process.env } = {}) {
   app.use((req, res, next) => {
     // Bearer/android-client calls may read cross-origin; cookie auth
     // gets no Allow-Credentials and stays same-origin only.
+    // Preflight never carries Authorization/X-Nexus-Client itself; it
+    // only lists them in Access-Control-Request-Headers.
+    const requestedHeaders = String(
+      req.headers['access-control-request-headers'] || '').toLowerCase();
     if (String(req.headers.authorization || '').startsWith('Bearer ')
-        || req.headers['x-nexus-client'] === 'android') {
+        || req.headers['x-nexus-client'] === 'android'
+        || requestedHeaders.includes('x-nexus-client')
+        || requestedHeaders.includes('authorization')) {
       res.setHeader('Access-Control-Allow-Origin', '*');
       res.setHeader('Access-Control-Allow-Headers',
         'Authorization, Content-Type, X-Nexus-Client, X-LLM-Api-Key');
