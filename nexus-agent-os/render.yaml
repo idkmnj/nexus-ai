@@ -33,6 +33,8 @@ services:
       # dashboard (sync: false = never stored in this repo). Without
       # it the service still runs, but state is ephemeral. See
       # NEON-DEPLOY.md.
+      - key: SITE_URL
+        sync: false
       - key: DATABASE_URL
         sync: false
     # NOTE: no disk block — persistent disks are a paid Render feature.

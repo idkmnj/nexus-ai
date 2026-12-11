@@ -24,13 +24,14 @@ from . import video as vid
 from . import social as soc
 from . import mood_clips as mc
 from . import watchdog as wd
+from . import seo
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 IDENTITY_IMAGE = PROJECT_ROOT / "assets" / "identity.jpg"
 
 PAGE = r"""<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>NEXUS Agent OS</title>
+<title>NEXUS Agent OS — وكيل ذكاء اصطناعي ذاتي بذاكرة ومهارات</title><!--SEO_META-->
 <style>
 *{box-sizing:border-box}
 body{font-family:system-ui;background:#0a1220;color:#eef;margin:0;padding:14px}
@@ -1200,6 +1201,7 @@ def make_handler(agent, profile, scheduler, token=None, config=None,
             self.send_header("X-Frame-Options", "DENY")
             self.send_header("Referrer-Policy", "no-referrer")
             self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Robots-Tag", "noindex, nofollow")
             self._hsts()
             self.end_headers()
             self.wfile.write(body)
@@ -1218,6 +1220,12 @@ def make_handler(agent, profile, scheduler, token=None, config=None,
                 # Public liveness probe for proxy/systemd/Docker health
                 # checks. Deliberately reveals nothing about users/data.
                 return self._json({"status": "ok", "service": "nexus-agent-os"})
+            if path in ("/robots.txt", "/sitemap.xml"):
+                body=(seo.robots() if path=="/robots.txt" else seo.sitemap()).encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "text/plain; charset=utf-8" if path=="/robots.txt" else "application/xml; charset=utf-8")
+                self.send_header("Cache-Control", "public, max-age=3600")
+                self._hsts(); self.end_headers(); self.wfile.write(body); return
             if path == "/assets/identity.jpg":
                 return self._identity_image()
             if path == "/api/companion/poll":
@@ -1245,7 +1253,7 @@ def make_handler(agent, profile, scheduler, token=None, config=None,
                 return self._json({"error": "unauthorized"}, 401)
             agent, profile, scheduler, config, tenant = self._ctx()
             if path == "/":
-                body = PAGE.encode()
+                body = PAGE.replace("<!--SEO_META-->", seo.meta_tags()).encode()
                 self.send_response(200)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
                 self.send_header("Content-Security-Policy",
@@ -1537,6 +1545,7 @@ def make_handler(agent, profile, scheduler, token=None, config=None,
             self.send_response(200)
             self.send_header("Content-Type", "text/event-stream")
             self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Robots-Tag", "noindex, nofollow")
             self.send_header("X-Content-Type-Options", "nosniff")
             self.end_headers()
 
