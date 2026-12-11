@@ -149,6 +149,8 @@ def set_path(config, path: str) -> dict:
         raise ValueError("المسار يجب أن يكون api أو local")
     write_env(config.root / ".env", {"LLM_PATH": path})
     config.env["LLM_PATH"] = path
+    if path == "api" and slot_config(config, "main").name == "mock":
+        apply_free_model(config, "openai-fast", ("main",))
     return public_settings(config)
 
 

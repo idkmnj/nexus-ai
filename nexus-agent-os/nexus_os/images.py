@@ -410,21 +410,16 @@ def _post_json(url, payload, headers, timeout=120) -> dict:
 
 
 def _fetch_url_image(url: str) -> bytes:
-    reason = ssrf_block_reason(url)
-    if reason:
-        raise ImageError(f"رابط صورة المزوّد مرفوض: {reason}", 502,
-                         "backend_error")
+    # Media SSRF: provider-returned URLs are untrusted — public-only
+    # pinned-IP fetch, redirects re-validated, image types only.
+    from .safe_browser import fetch_binary, SafeBrowserError
     try:
-        with urllib.request.urlopen(url, timeout=60) as r:
-            ctype = (r.headers.get("Content-Type") or "").split(";")[0]
-            if ctype and not ctype.startswith("image/"):
-                raise ImageError("رابط المزوّد لم يُعد صورة", 502,
-                                 "backend_error")
-            return r.read(MAX_IMAGE_BYTES + 1)
-    except ImageError:
-        raise
-    except Exception as e:
-        raise ImageError(redact(str(e))[:300], 502, "backend_error") from e
+        body, _ctype, _final = fetch_binary(
+            url, max_bytes=MAX_IMAGE_BYTES, allowed_prefixes=("image/",))
+        return body
+    except SafeBrowserError as e:
+        raise ImageError(f"رابط صورة المزوّد مرفوض: {e}", 502,
+                         "backend_error") from e
 
 
 def _call_provider(p, prompt, size, n, model_override="") -> list:

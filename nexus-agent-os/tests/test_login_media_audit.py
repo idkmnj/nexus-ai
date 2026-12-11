@@ -30,3 +30,32 @@ class LoginMediaAudit(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ScryptAuthTest(unittest.TestCase):
+    def test_scrypt_record_and_legacy_upgrade_and_session_hash(self):
+        import hashlib as _h, json as _j
+        from nexus_os.tenants import TenantStore, _token_hash
+        with tempfile.TemporaryDirectory() as d:
+            store = TenantStore(Path(d))
+            store.register("scryptuser", "password123")
+            reg_path = Path(d) / "users" / "_registry.json"
+            reg = _j.loads(reg_path.read_text())
+            rec = next(iter(reg["users"].values()))
+            self.assertTrue(rec["pw"].startswith("scrypt$32768$8$1$"), rec["pw"])
+            self.assertNotIn("password123", reg_path.read_text())
+            # Downgrade record to legacy PBKDF2: login still works and
+            # the record is transparently rehashed to scrypt.
+            salt = bytes.fromhex(rec["salt"])
+            rec["pw"] = _h.pbkdf2_hmac(
+                "sha256", b"password123", salt, 200_000).hex()
+            reg_path.write_text(_j.dumps(reg))
+            token = store.login("scryptuser", "password123")
+            reg2 = _j.loads(reg_path.read_text())
+            rec2 = next(iter(reg2["users"].values()))
+            self.assertTrue(rec2["pw"].startswith("scrypt$"))
+            # Session token stored only as its SHA-256 hash.
+            self.assertIn(_token_hash(token), reg2["sessions"])
+            self.assertNotIn(token, reg_path.read_text())
+            with self.assertRaises(ValueError):
+                store.login("scryptuser", "wrong-password")

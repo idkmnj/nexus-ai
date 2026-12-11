@@ -307,12 +307,21 @@ def build_registry(workspace: Path, backend=None, approve=None,
     reg.register("terminal", "Run a shell command in the workspace. Args: command", terminal)
 
     def python_exec(code: str, timeout: int = 30) -> str:
-        if len(code or "") > 100000:
+        if len(code or "") > 50000:
             return "ERROR: code too large"
+        if sandbox:
+            # Jail REQUIRED in multi-tenant mode: no raw fallback.
+            from .safe_python import run_safe_python, JailUnavailableError
+            try:
+                result = run_safe_python(
+                    code, work_dir=workspace,
+                    timeout=min(int(timeout), 30))
+            except JailUnavailableError as e:
+                return f"BLOCKED: {e}"
+            return result["output"] or f"(exit {result['exitCode']})"
         script = workspace / f"_sandbox_run_{uuid.uuid4().hex[:8]}.py"
         script.write_text(code, encoding="utf-8")
         try:
-            # Same backend as terminal: sandbox mode jails this too.
             return backend.run(f"python3 {script.name}", workspace,
                                min(int(timeout), 300))
         finally:
@@ -368,18 +377,15 @@ def build_registry(workspace: Path, backend=None, approve=None,
                  lambda snapshot_id: snapshots.rollback(snapshot_id))
 
     def web_fetch(url: str) -> str:
-        reason = ssrf_block_reason(url)
-        if reason:
-            return f"ERROR: {reason}"
-        req = urllib.request.Request(url, headers={"User-Agent": "NEXUS-Agent-OS/1.0"})
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            reason = ssrf_block_reason(resp.geturl())  # redirect target
-            if reason:
-                return f"ERROR: redirect {reason}"
-            raw = resp.read(500_000).decode(errors="replace")
-        raw = re.sub(r"(?is)<(script|style).*?</\1>", " ", raw)
-        text = html.unescape(re.sub(r"(?s)<[^>]+>", " ", raw))
-        return re.sub(r"\s+", " ", text).strip()[:12000]
+        # Strong SSRF browser: public-only, pinned IP, manual
+        # redirects re-validated, standard ports, no credentials.
+        from .safe_browser import safe_fetch, SafeBrowserError
+        try:
+            page = safe_fetch(url)
+        except SafeBrowserError as e:
+            return f"ERROR: {e}"
+        return (f"{page['title']}\n{page['text']}" if page["title"]
+                else page["text"])[:12000]
 
     def web_search(query: str) -> str:
         url = "https://html.duckduckgo.com/html/?q=" + urllib.request.quote(query)

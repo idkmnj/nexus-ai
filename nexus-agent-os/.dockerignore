@@ -7,3 +7,5 @@ __pycache__/
 *.pyc
 .git/
 backups/
+node_modules/
+workspaces/

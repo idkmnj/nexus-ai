@@ -15,8 +15,11 @@ from .providers import Message
 from .routing import SmartRouter
 from .security import redact
 from . import safety_mode as sm
+from . import factory as factory_mod
+from . import seed_skills as seed_mod
 from .verify import VerificationGate
 from . import self_improve as si
+from . import app_engine as legendary
 
 SYSTEM_TEMPLATE = """You are NEXUS, an autonomous agent. Plan, use tools when useful, verify results, and finish the task.
 
@@ -92,6 +95,8 @@ class Agent:
         self.last_assessment = None
         self.last_matched_skills = []
         self.last_recalled_learnings = []
+        self.last_smart = {}
+        self.last_provider = provider
 
     # -- live control (visual center: stop / edit during run) -------------
     def stop(self):
@@ -158,16 +163,28 @@ class Agent:
             mode = None
         return mode if mode in sm.MODES else "restricted"
 
-    def system_prompt(self) -> str:
+    def system_prompt(self, smart_context=None, route_mode="fast") -> str:
         base = SYSTEM_TEMPLATE.format(
             tools=self.registry.describe(),
             skills=self.skills.index() if self.skills else "(none)",
-            memory=self.memory.snapshot() if self.memory else "",
+            # With a smart context, memory rides in its own redacted
+            # block below — never duplicated from the raw snapshot.
+            memory="" if smart_context is not None else
+            (self.memory.snapshot() if self.memory else ""),
             safety_mode=self.safety_mode(), disclaimer=sm.DISCLAIMER)
-        return base + si.REASONING_PROTOCOL + (f"\n\nYour role: {self.persona}" if self.persona else "")
+        out = base + si.REASONING_PROTOCOL + (f"\n\nYour role: {self.persona}" if self.persona else "")
+        if smart_context is not None:
+            out += "\n\n" + legendary.build_system_prompt(
+                smart_context.get("memories"), smart_context.get("skills"),
+                smart_context.get("preferences"), route_mode)
+        return out
 
     def run(self, task: str, session: str = "default",
-            confirmed: bool = False) -> str:
+            confirmed: bool = False, user_id=None, preferences=None,
+            source_tag: str = "api", include_context: bool = True,
+            smart_review: bool = False) -> str:
+        # user_id is auth-derived metadata only (never body-supplied);
+        # memory/skills below come from THIS agent's isolated store.
         self._stop.clear()
         self.events = []
         provider, decision = self.router.pick(task)
@@ -176,6 +193,26 @@ class Agent:
         # Transparency + safety preflight before anything executes.
         assessment = sm.assess(task, self.safety_mode())
         self.last_assessment = assessment
+        smart_check = legendary.evaluate_request(task, self.safety_mode(),
+                                           confirmed)
+        route_mode = legendary.classify_task(task)
+        factory_mode = factory_mod.should_use_factory_mode(task)
+        if factory_mode:
+            route_mode = "factory"
+        self.last_provider = provider
+        self.last_smart = {"route_mode": route_mode, "compressed": False,
+                           "reviewed": False,
+                           "context_included": bool(include_context),
+                           "source_tag": source_tag,
+                           "tier": smart_check["tier"]}
+        if smart_check["blocked"]:
+            final = smart_check["reason"]
+            if not final.startswith("🛑"):
+                final = "🛑 " + final
+            if self.memory:
+                self.memory.sessions.add(session, "user", task)
+                self.memory.sessions.add(session, "assistant", final)
+            return final
         if assessment["tier"] != "safe":
             self.on_event("transparency", assessment["explanation"])
         if assessment["action"] == "refuse":
@@ -196,12 +233,13 @@ class Agent:
                 self.memory.sessions.add(session, "user", task)
                 self.memory.sessions.add(session, "assistant", final)
             return final
-        messages = [Message("system", self.system_prompt())]
+        history = []
+        if self.memory and include_context:
+            history = [Message(role, content) for role, content in
+                       self.memory.sessions.history(session, limit=100)]
         if self.memory:
-            for role, content in self.memory.sessions.history(session, limit=20):
-                messages.append(Message(role, content))
             self.memory.sessions.add(session, "user", task)
-        matched = si.match_skills(self.skills, task)
+        matched = si.match_skills(self.skills, task) if include_context else []
         self.last_matched_skills = matched
         if matched:
             self.on_event("skill_matched",
@@ -209,23 +247,79 @@ class Agent:
                            "sources": [{"model": m.get("source_model", ""),
                                         "path": m.get("source_path", "")}
                                        for m in matched]})
-            messages.append(Message("user",
-                "[Learned skills matched to this task — reuse their steps]\n" +
-                "\n---\n".join(m["body"] for m in matched)))
         learned = si.learn_preferences(self.memory, task)
         if learned.get("user"):
             self.on_event("learned_preference", {"task": redact(task[:200])})
-        # Recall this user's own comprehensive learnings (API + local
-        # conversations, source-tagged) relevant to the task.
-        recalled = si.recall_learnings(self.memory, task)
+        recalled = si.recall_learnings(self.memory, task) \
+            if include_context else []
         self.last_recalled_learnings = recalled
-        if recalled:
-            self.on_event("learnings_recalled",
-                          {"count": len(recalled)})
-            messages.append(Message("user",
-                "[Learned from your own past conversations — apply]\n" +
-                "\n".join(recalled)))
-        messages.append(Message("user", task))
+        memories = []
+        if include_context and self.memory:
+            for layer, bounded in (("SOUL", self.memory.soul),
+                                   ("MEMORY", self.memory.facts),
+                                   ("USER", self.memory.user)):
+                text = bounded.read().strip()
+                if text:
+                    memories.append({"layer": layer,
+                                     "source_tag": source_tag,
+                                     "content": text})
+            if recalled:
+                memories.append({"layer": "LEARNED",
+                                 "source_tag": source_tag,
+                                 "content": "\n".join(recalled)})
+                self.on_event("learnings_recalled",
+                              {"count": len(recalled)})
+            from .feedback_learning import FeedbackLearning
+            feedback_rules = FeedbackLearning(self.memory.dir).recall(task)
+            if feedback_rules:
+                memories.append({"layer": "FEEDBACK",
+                                 "source_tag": "feedback",
+                                 "content": "\n".join(feedback_rules)})
+                self.on_event("feedback_patterns_recalled",
+                              {"count": len(feedback_rules)})
+        selected_seed = []
+        if include_context:
+            try:
+                selected_seed = seed_mod.select_skills(
+                    task, seed_mod.load_seed_skills(), limit=4)
+            except Exception:
+                selected_seed = []
+        self.last_selected_skills = [x["name"] for x in selected_seed]
+        smart_context = {
+            "memories": memories,
+            "skills": [{"name": m["name"],
+                        "source_tag": m.get("source_path") or source_tag,
+                        "skill_markdown": m["body"]} for m in matched]
+                      + [{"name": x["name"], "source_tag": "seed",
+                          "skill_markdown": x["skill"]["skill_markdown"]}
+                         for x in selected_seed
+                         if x["name"] not in {m["name"] for m in matched}],
+            "preferences": preferences or {}}
+        compressed_history, compressed = legendary.compress_context(history)
+        self.last_smart.update({
+            "compressed": compressed,
+            "memory_layers": len(memories),
+            "skills_matched": len(matched),
+            "history_messages": len(history)})
+        self.on_event("smart_context", dict(self.last_smart))
+        system_text = self.system_prompt(smart_context, route_mode)
+        if factory_mode:
+            from .feedback_learning import FeedbackLearning
+            rules = [{"learned_rule": r} for r in
+                     FeedbackLearning(self.memory.dir).recall(task)] \
+                if self.memory else []
+            caps = [{"capability_name": x["name"],
+                     "description": x["description"]}
+                    for x in selected_seed]
+            system_text += "\n\n" + factory_mod.factory_system_prompt(
+                rules, caps)
+            self.last_smart["factory"] = True
+            self.last_smart["stages"] = factory_mod.STAGES
+        self.last_smart["selected_skills"] = self.last_selected_skills
+        messages = [Message("system", system_text)]
+        messages.extend(compressed_history)
+        # Secrets in the prompt itself never reach the provider.
+        messages.append(Message("user", redact(task)))
 
         final = ""
         tools_used = 0
@@ -254,6 +348,32 @@ class Agent:
             call = parse_tool_call(reply)
             if not call:
                 candidate = reply.strip()
+                if smart_review and route_mode == "deep" and not self.last_smart.get("reviewed"):
+                    # Self-review pass (appEngine): same provider,
+                    # no tool re-execution; tool log is the observation.
+                    self.last_smart["reviewed"] = True
+                    try:
+                        observation = "\n".join(
+                            f"- {e.get('tool')}: {e.get('result', '')[:300]}"
+                            for e in self.tool_log[-12:])
+                        critique = list(messages) + [
+                            Message("assistant", redact(candidate))]
+                        if observation:
+                            critique.append(Message(
+                                "system", "ملاحظة أداة التحقق: " +
+                                redact(observation)[:2000]))
+                        critique.append(Message(
+                            "user", "راجع إجابتك السابقة بدقة: هل فيها "
+                            "أخطاء منطقية أو برمجية أو ثغرات؟ صحّحها وقدّم "
+                            "النسخة النهائية الأفضل مباشرة."))
+                        refined = provider.chat(critique)
+                        if refined and refined.strip() and \
+                                not parse_tool_call(refined):
+                            candidate = refined.strip()
+                        self.on_event("smart_review",
+                                      {"route_mode": route_mode})
+                    except Exception:
+                        pass  # review failure never blocks delivery
                 # Self-critic verification gate before delivery.
                 verdict = self.gate.check(task, candidate, self.tool_log)
                 self.last_verification = verdict

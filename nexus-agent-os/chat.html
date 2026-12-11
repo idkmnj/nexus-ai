@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>محرك التطبيق السحابي</title><style>
+:root{--bg:#0e1015;--surface:#151922;--surface2:#1c2230;--border:rgba(255,255,255,.08);--text:#eef2f7;--muted:#9aa4b5;--accent:#3b82f6;--danger:#ef4444;--radius:16px}
+*{box-sizing:border-box;margin:0;padding:0}body{font-family:system-ui,"Segoe UI",Roboto,"Noto Sans Arabic",sans-serif;background:var(--bg);color:var(--text);height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+.topbar{height:54px;padding:0 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px}.title-group,.top-actions{display:flex;align-items:center;gap:8px}.pill{font-size:.74rem;color:var(--muted);background:var(--surface);border:1px solid var(--border);padding:3px 9px;border-radius:999px;max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.btn-quiet,.btn-primary{border-radius:10px;padding:7px 12px;font-family:inherit;cursor:pointer}.btn-quiet{background:var(--surface);color:var(--text);border:1px solid var(--border)}.btn-primary{background:var(--accent);color:#fff;border:0;font-weight:600}
+.stream{flex:1;overflow-y:auto;padding:26px 16px;display:flex;flex-direction:column;gap:20px}.turn{width:100%;max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:8px}.turn.user .content{align-self:flex-start;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:12px 16px;max-width:85%;line-height:1.72;white-space:pre-wrap;word-break:break-word}.turn.assistant .content{line-height:1.82;white-space:pre-wrap;word-break:break-word}.turn.blocked .content{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);color:#fca5a5;border-radius:var(--radius);padding:12px 16px;line-height:1.72;white-space:pre-wrap}
+.toolbar{display:flex;gap:4px}.act-btn{background:transparent;color:var(--muted);border:0;border-radius:8px;padding:5px 8px;font-family:inherit;cursor:pointer}.act-btn.selected{background:var(--surface2);color:var(--text)}
+.thinking{max-width:760px;width:100%;margin:0 auto 8px;padding:0 18px;color:var(--muted);display:none}.thinking.show{display:block}.composer-area{padding:10px 16px 16px}.composer-box{max-width:760px;margin:0 auto;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px;display:flex;align-items:flex-end;gap:10px}#promptBox{flex:1;background:transparent;border:0;color:var(--text);font-family:inherit;font-size:.95rem;line-height:1.6;resize:none;min-height:36px;max-height:180px;outline:0}#sendBtn{background:var(--accent);color:#fff;border:0;border-radius:10px;padding:8px 14px;font-family:inherit;font-weight:600;cursor:pointer}#sendBtn:disabled{opacity:.45;cursor:not-allowed}
+.drawer-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;z-index:50}.drawer-backdrop.open{display:flex}.drawer{width:min(360px,92vw);height:100%;background:var(--surface);border-left:1px solid var(--border);padding:18px;overflow-y:auto;display:flex;flex-direction:column;gap:16px}.drawer-head{display:flex;justify-content:space-between;padding-bottom:10px;border-bottom:1px solid var(--border)}.section{display:flex;flex-direction:column;gap:8px;padding-bottom:14px;border-bottom:1px solid var(--border)}label{font-size:.76rem;color:var(--muted)}input,select,textarea{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:8px 10px;font-family:inherit;outline:0}.hint{font-size:.8rem;color:var(--muted);line-height:1.6}
+</style></head><body>
+<header class="topbar"><div class="title-group"><span>محرك المحادثة</span><span class="pill" id="accountPill">غير متصل</span><span class="pill" id="modePill">Auto</span></div>
+<div class="top-actions"><button class="btn-quiet" id="newChatBtn" type="button">محادثة جديدة</button><button class="btn-quiet" id="openDrawerBtn" type="button">الحساب والإعدادات</button></div></header>
+<main class="stream" id="stream"><div class="turn assistant"><div class="content">أهلاً بك. افتح «الحساب والإعدادات» لتسجيل الدخول إلى حسابك المعزول، ثم ابدأ الكتابة مباشرة.</div></div></main>
+<div class="thinking" id="thinkingBar">جاري التفكير...</div>
+<div class="composer-area"><form class="composer-box" id="chatForm"><textarea id="promptBox" rows="1" placeholder="اكتب رسالتك هنا..."></textarea><button id="sendBtn" type="submit">إرسال</button></form></div>
+<div class="drawer-backdrop" id="drawerBackdrop"><aside class="drawer">
+<div class="drawer-head"><strong>الحساب والإعدادات والذاكرة</strong><button class="btn-quiet" id="closeDrawerBtn" type="button">إغلاق</button></div>
+<div class="section"><div><strong>الحساب</strong></div><div class="hint" id="userInfoText">لم يتم تسجيل الدخول بعد</div>
+<label for="usernameField">اسم المستخدم</label><input id="usernameField" autocomplete="username" placeholder="username">
+<label for="passField">كلمة المرور</label><input id="passField" type="password" autocomplete="current-password" placeholder="••••••••">
+<button class="btn-primary" id="authBtn" type="button">تسجيل الدخول</button>
+<button class="btn-quiet" id="registerBtn" type="button">إنشاء حساب</button>
+<button class="btn-quiet" id="signOutBtn" type="button" style="display:none">تسجيل الخروج</button></div>
+<div class="section"><div><strong>الإعدادات</strong></div>
+<label for="keyField">مفتاح المزوّد الخاص بك (لا يُحفظ)</label><input id="keyField" type="password" autocomplete="off" placeholder="sk-..."><label for="styleField">أسلوب الرد</label><select id="styleField"><option value="detailed">تفصيلي ومنظم</option><option value="short">مختصر ومباشر</option></select>
+<button class="btn-primary" id="savePrefsBtn" type="button">حفظ التفضيل</button></div>
+<div class="section"><div><strong>الذاكرة الخاصة بحسابي</strong></div>
+<label for="layerField">الطبقة</label><select id="layerField"><option value="MEMORY">MEMORY</option><option value="USER">USER</option><option value="SOUL">SOUL</option></select>
+<label for="memTextField">المحتوى</label><textarea id="memTextField" rows="2" placeholder="اكتب معلومة أو قرار يخص حسابك..."></textarea>
+<button class="btn-primary" id="saveMemBtn" type="button">حفظ في الذاكرة</button></div>
+</aside></div>
+<script>
+const state={user:null,history:[]};const $=id=>document.getElementById(id);
+// Session lives only in the server's HttpOnly cookie. No token is read,
+// stored, or sent by this page, and no account id is ever sent: the
+// server derives identity from the cookie alone.
+async function api(path,options={}){const res=await fetch(path,{credentials:'same-origin',headers:{'Content-Type':'application/json',...(options.headers||{})},...options});let data={};try{data=await res.json()}catch(_){}return{res,data}}
+function scrollBottom(force=false){const el=$('stream');if(force||el.scrollHeight-el.scrollTop-el.clientHeight<=90)el.scrollTop=el.scrollHeight}
+function setDrawer(open){$('drawerBackdrop').classList.toggle('open',open)}
+$('openDrawerBtn').onclick=()=>setDrawer(true);$('closeDrawerBtn').onclick=()=>setDrawer(false);
+$('drawerBackdrop').onclick=e=>{if(e.target===$('drawerBackdrop'))setDrawer(false)};
+$('newChatBtn').onclick=()=>{state.history=[];$('stream').innerHTML='';appendAssistant('بدأت محادثة جديدة. السياق الحالي نظيف مع بقاء حسابك وذاكرتك.',true)};
+$('promptBox').addEventListener('input',e=>{e.target.style.height='auto';e.target.style.height=Math.min(e.target.scrollHeight,180)+'px'});
+$('promptBox').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('chatForm').requestSubmit()}});
+function appendUser(text){const t=document.createElement('div');t.className='turn user';const d=document.createElement('div');d.className='content';d.textContent=text;t.appendChild(d);$('stream').appendChild(t);scrollBottom(true)}
+function appendAssistant(text,{blocked=false,promptText='',force=false,messageId=null}={}){const t=document.createElement('div');t.className='turn '+(blocked?'blocked':'assistant');const d=document.createElement('div');d.className='content';d.textContent=text;t.appendChild(d);
+if(!blocked&&promptText){const bar=document.createElement('div');bar.className='toolbar';const mk=(label,fn)=>{const b=document.createElement('button');b.type='button';b.className='act-btn';b.textContent=label;b.onclick=()=>fn(b);bar.appendChild(b);return b};
+const rate=async(r,b,other)=>{b.classList.toggle('selected');other.classList.remove('selected');if(messageId)await api('/api/feedback',{method:'POST',body:JSON.stringify({message_id:messageId,rating:r})})};
+const like=mk('أعجبني',b=>rate(1,b,dislike));
+const dislike=mk('لم يعجبني',b=>rate(-1,b,like));
+mk('نسخ',async b=>{try{await navigator.clipboard.writeText(text);b.textContent='تم النسخ';setTimeout(()=>b.textContent='نسخ',1200)}catch(_){}});
+mk('إعادة توليد',()=>{if(!$('sendBtn').disabled){$('promptBox').value=promptText;$('chatForm').requestSubmit()}});t.appendChild(bar)}
+$('stream').appendChild(t);scrollBottom(force)}
+function setUser(user){state.user=user;$('accountPill').textContent=user.username;$('userInfoText').textContent='متصل بحساب: '+user.username;$('authBtn').style.display='none';$('registerBtn').style.display='none';$('signOutBtn').style.display='block';$('styleField').value=user.preferences?.shortStyle?'short':'detailed'}
+function clearUser(){state.user=null;$('accountPill').textContent='غير متصل';$('userInfoText').textContent='لم يتم تسجيل الدخول بعد';$('authBtn').style.display='block';$('registerBtn').style.display='block';$('signOutBtn').style.display='none'}
+async function initAuth(){try{const{res,data}=await api('/api/auth/me');if(res.ok&&data.ok&&data.user){setUser(data.user);loadHistory()}else clearUser()}catch(_){clearUser()}}
+async function auth(action){const username=$('usernameField').value.trim(),password=$('passField').value;if(!username||!password)return alert('أدخل اسم المستخدم وكلمة المرور.');
+const{res,data}=await api('/api/auth/'+action,{method:'POST',body:JSON.stringify({username,password})});$('passField').value='';
+if(!res.ok||!data.ok)return alert(data.error||'تعذّر تسجيل الدخول.');await async function loadHistory(){try{const{res,data}=await api('/api/conversations/messages?session=web');if(!res.ok||!data.messages?.length)return;$('stream').innerHTML='';for(const m of data.messages){if(m.role==='user')appendUser(m.content);else if(m.role==='assistant')appendAssistant(m.content,{messageId:m.id})}state.history=data.messages.map(m=>({role:m.role,content:m.content}))}catch(_){}}
+initAuth();setDrawer(false);appendAssistant('تم تسجيل الدخول إلى '+state.user.username+'.',{force:true})}
+$('authBtn').onclick=()=>auth('login');$('registerBtn').onclick=()=>auth('register');
+$('signOutBtn').onclick=async()=>{await api('/api/auth/logout',{method:'POST',body:'{}'});clearUser();state.history=[]};
+$('savePrefsBtn').onclick=async()=>{if(!state.user)return alert('سجّل دخولك أولاً.');
+const{res,data}=await api('/api/preferences',{method:'POST',body:JSON.stringify({preferences:{shortStyle:$('styleField').value==='short'}})});
+if(res.ok&&data.ok){state.user.preferences=data.user.preferences;appendAssistant('تم حفظ التفضيل بنجاح.')}else alert(data.error||'تعذّر حفظ التفضيل.')};
+$('saveMemBtn').onclick=async()=>{if(!state.user)return alert('سجّل دخولك أولاً.');const content=$('memTextField').value.trim();if(!content)return;
+const{res,data}=await api('/api/memory/add',{method:'POST',body:JSON.stringify({layer:$('layerField').value,content})});
+if(res.ok&&data.ok){$('memTextField').value='';appendAssistant('تم حفظ الذكرى ضمن حسابك.')}else appendAssistant(data.error||'تعذّر حفظ الذكرى.',{blocked:true})};
+async function sendChat(prompt,extra={}){const k=$('keyField').value.trim();return api('/api/chat',{method:'POST',headers:k?{'X-LLM-Api-Key':k}:{},body:JSON.stringify({task:prompt,...extra})})}
+$('chatForm').addEventListener('submit',async e=>{e.preventDefault();const prompt=$('promptBox').value.trim();if(!prompt||$('sendBtn').disabled)return;
+if(!state.user)return alert('سجّل دخولك من «الحساب والإعدادات» أولاً.');
+appendUser(prompt);$('promptBox').value='';$('promptBox').style.height='auto';$('sendBtn').disabled=true;$('thinkingBar').classList.add('show');scrollBottom(true);
+try{let{res,data}=await sendChat(prompt);
+if(data.restore_prompt){const restore=confirm(data.restore_prompt.question+'\nموافق = استرجاع، إلغاء = جلسة نظيفة');({res,data}=await sendChat(prompt,{restore_context:restore}))}
+if(data.confirmation_required&&data.confirmation_id){if(confirm((data.warning||'راجع شخص خبير رجاءً قبل تنفيذ هذا الأمر')+'\nهل تؤكد التنفيذ؟'))({res,data}=await sendChat(prompt,{confirmation_id:data.confirmation_id}))}
+if(data.blocked||res.status===403){appendAssistant(data.answer||data.error||'تم حظر الطلب وفق السياسة.',{blocked:true});return}
+if(!res.ok||data.error){appendAssistant(data.error||data.answer||'حدث خطأ أثناء المعالجة.',{blocked:true});return}
+const reply=data.answer||data.reply||'';$('modePill').textContent=data.smart?.route_mode==='deep'?'Deep':data.smart?.route_mode==='fast'?'Fast':'Auto';
+appendAssistant(reply,{promptText:prompt,messageId:data.message_id});state.history.push({role:'user',content:prompt},{role:'assistant',content:reply});
+}catch(_){appendAssistant('تعذّر الاتصال بالخادم. تحقق من الشبكة وحاول مجدداً.',{blocked:true})}
+finally{$('thinkingBar').classList.remove('show');$('sendBtn').disabled=false;$('promptBox').focus()}});
+async function loadHistory(){try{const{res,data}=await api('/api/conversations/messages?session=web');if(!res.ok||!data.messages?.length)return;$('stream').innerHTML='';for(const m of data.messages){if(m.role==='user')appendUser(m.content);else if(m.role==='assistant')appendAssistant(m.content,{messageId:m.id})}state.history=data.messages.map(m=>({role:m.role,content:m.content}))}catch(_){}}
+initAuth();
+</script></body></html>

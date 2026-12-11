@@ -172,7 +172,9 @@ class ModelPathsTest(unittest.TestCase):
         self.a.config.env.update({
             "LLM_MAIN_PROVIDER": "groq", "LLM_MAIN_MODEL": "llama-x",
             "LLM_MAIN_BASE_URL": "https://api.groq.com/openai/v1",
-            "LLM_MAIN_API_KEY": "groq-secret-key-777"})
+            "LLM_MAIN_API_KEY": "groq-secret-key-777",
+            "LLM_MAIN_KEY_PROVIDER": "groq",
+            "LLM_MAIN_KEY_HOST": "api.groq.com"})
         out = self.gateway_chat(self.a, "nexus-main",
                                 text="مشروعي اسمه صقر بغداد")
         self.assertIn("answer:groq/llama-x",

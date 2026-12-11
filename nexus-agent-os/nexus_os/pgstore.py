@@ -275,6 +275,50 @@ class PgStateStore:
             return {"enabled": True, "uploaded": uploaded,
                     "deleted": deleted, "files": len(local)}
 
+    def verify(self) -> dict:
+        """Compare local hashes with DB rows (read-only).
+
+        Reports missing/mismatched/extra paths and whether learned
+        state (learned_patterns.json, self_capabilities.json,
+        error_memory.json) is present locally and in the DB.
+        Never returns file contents or the connection string.
+        """
+        if not self.enabled:
+            return {"enabled": False, "ok": True, "files": 0,
+                    "missing": [], "mismatched": [], "extra": [],
+                    "learned": {}}
+        with self._lock:
+            local = self._scan()
+            hashes = {rel: hashlib.sha256(data).hexdigest()
+                      for rel, data in local.items()}
+            conn = self._conn()
+            try:
+                cur = conn.cursor()
+                self._ensure_schema(cur)
+                cur.execute("SELECT path, sha256 FROM nexus_state_files")
+                remote = dict(cur.fetchall())
+                conn.commit()
+            finally:
+                conn.close()
+            missing = sorted(set(hashes) - set(remote))
+            extra = sorted(set(remote) - set(hashes))
+            mismatched = sorted(
+                rel for rel in set(hashes) & set(remote)
+                if hashes[rel] != remote[rel])
+            learned = {}
+            for name in ("learned_patterns.json",
+                         "self_capabilities.json", "error_memory.json"):
+                local_hits = [r for r in hashes if r.endswith("/" + name)]
+                learned[name] = {
+                    "local": len(local_hits),
+                    "in_db": sum(1 for r in local_hits if r in remote)}
+            return {"enabled": True,
+                    "ok": not (missing or mismatched),
+                    "files": len(hashes), "remote_files": len(remote),
+                    "missing": missing[:50],
+                    "mismatched": mismatched[:50],
+                    "extra": extra[:50], "learned": learned}
+
     def status(self) -> dict:
         return {"enabled": self.enabled, "last_sync": self.last_sync,
                 "last_error": self.last_error}

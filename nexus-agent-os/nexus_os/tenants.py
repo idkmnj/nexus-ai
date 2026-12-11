@@ -2,7 +2,8 @@
 SOUL/MEMORY/USER, SQLite sessions, skills/, workspace sandbox, .env
 (API keys), cron, audit log and execution mode.
 
-Auth: PBKDF2-HMAC-SHA256 password hashes; session tokens are random,
+Auth: scrypt password hashes (legacy PBKDF2 records verify once
+and are rehashed to scrypt on login); session tokens are random,
 stored only as SHA-256 hashes with expiry. Nothing cross-tenant: every
 path is derived from the authenticated user_id, never from client input.
 """
@@ -29,8 +30,45 @@ _USERNAME = re.compile(r"^[A-Za-z0-9_.\-]{3,32}$")
 SESSION_TTL = 7 * 24 * 3600
 
 
+# scrypt work factors (memory-hard; ~32 MiB, well under free-host RAM).
+_SCRYPT = {"n": 32768, "r": 8, "p": 1, "dklen": 32,
+           "maxmem": 64 * 1024 * 1024}
+
+
 def _hash_pw(password: str, salt: bytes) -> str:
-    return hashlib.pbkdf2_hmac("sha256", password.encode(), salt, 200_000).hex()
+    """Self-describing scrypt record: scrypt$n$r$p$salt_hex$hash_hex."""
+    digest = hashlib.scrypt(password.encode(), salt=salt, **_SCRYPT)
+    return (f"scrypt${_SCRYPT['n']}${_SCRYPT['r']}${_SCRYPT['p']}$"
+            f"{salt.hex()}${digest.hex()}")
+
+
+def _verify_pw(password: str, rec: dict) -> bool:
+    stored = str(rec.get("pw", ""))
+    if stored.startswith("scrypt$"):
+        try:
+            _, n, r, p_, salt_hex, hash_hex = stored.split("$")
+            # Bound parsed work factors: a tampered registry must not
+            # turn login into a memory/CPU DoS.
+            n, r, p_ = int(n), int(r), int(p_)
+            if not (1024 <= n <= 262144 and n & (n - 1) == 0
+                    and 1 <= r <= 16 and 1 <= p_ <= 4):
+                return False
+            digest = hashlib.scrypt(
+                password.encode(), salt=bytes.fromhex(salt_hex),
+                n=n, r=r, p=p_, dklen=len(bytes.fromhex(hash_hex)),
+                maxmem=256 * 1024 * 1024)
+            return hmac.compare_digest(digest.hex(), hash_hex)
+        except (ValueError, MemoryError):
+            return False
+    # Legacy PBKDF2-HMAC-SHA256 (bare hex + separate salt field):
+    # verify once; caller rehashes to scrypt on success.
+    try:
+        legacy = hashlib.pbkdf2_hmac(
+            "sha256", password.encode(),
+            bytes.fromhex(rec.get("salt", "")), 200_000).hex()
+    except ValueError:
+        return False
+    return hmac.compare_digest(legacy, stored)
 
 
 def _token_hash(token: str) -> str:
@@ -156,7 +194,7 @@ class TenantStore:
     def _login_locked(self, username: str, password: str,
                       ip: str = "") -> str:
         """Returns a session token (only its hash is stored).
-        Rate-limited per username; unknown users cost the same PBKDF2
+        Rate-limited per username; unknown users cost the same scrypt
         work as known ones (no timing enumeration)."""
         uname = (username or "").strip().lower()
         # Limit per (username, ip): an attacker cannot lock the victim
@@ -172,10 +210,14 @@ class TenantStore:
             self._login_limiter.record_failure(limit_key)
             raise ValueError("invalid credentials")
         rec = data["users"][user_id]
-        if not hmac.compare_digest(
-                _hash_pw(password or "", bytes.fromhex(rec["salt"])), rec["pw"]):
+        if not _verify_pw(password or "", rec):
             self._login_limiter.record_failure(limit_key)
             raise ValueError("invalid credentials")
+        if not str(rec.get("pw", "")).startswith("scrypt$"):
+            # Transparent upgrade: legacy PBKDF2 -> scrypt, fresh salt.
+            salt = secrets.token_bytes(16)
+            rec["salt"] = salt.hex()
+            rec["pw"] = _hash_pw(password or "", salt)
         self._login_limiter.reset(limit_key)
         now = time.time()
         data["sessions"] = {k: v for k, v in data["sessions"].items()

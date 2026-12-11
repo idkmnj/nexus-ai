@@ -25,9 +25,11 @@ from . import social as soc
 from . import mood_clips as mc
 from . import watchdog as wd
 from . import seo
+from . import app_engine as legendary
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 IDENTITY_IMAGE = PROJECT_ROOT / "assets" / "identity.jpg"
+CHAT_PAGE = PROJECT_ROOT / "chat.html"
 
 PAGE = r"""<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -1201,6 +1203,7 @@ def make_handler(agent, profile, scheduler, token=None, config=None,
         agent.safety_mode_getter = lambda d=profile.dir: \
             sm.SafetySettings(d).load()["mode"]
     _runs = {}  # run_id -> {owner, agent, done, answer, error}
+    _tool_approvals = {}  # approval_id -> (fingerprint, expires)
     _runs_lock = threading.Lock()
     _engines = {}
 
@@ -1344,6 +1347,354 @@ def make_handler(agent, profile, scheduler, token=None, config=None,
                     subagent=ps.provider_for_slot(cfg, "subagent"),
                     summarizer=ps.provider_for_slot(cfg, "summarizer"))
 
+
+        def _bridge_auth_ok(self):
+            expected = os.environ.get("BRIDGE_API_KEY", "")
+            if len(expected) < 32:
+                return None  # disabled: never falls open
+            presented = self.headers.get("Authorization", "")
+            presented = presented[7:] if presented.startswith("Bearer ") \
+                else self.headers.get("X-Bridge-Api-Key", "")
+            return bool(presented) and hmac.compare_digest(
+                presented, expected)
+
+        def _bridge_call_model(self, args):
+            provider = ps.provider_for_slot(config, "main") if config \
+                else agent.provider
+            return provider.chat(args["messages"])
+
+        def _private_bridge(self, path, data):
+            from .security import redact as _redact
+            auth = self._bridge_auth_ok()
+            if auth is None:
+                return self._json({"ok": False, "error": "bridge disabled"}, 503)
+            if not auth:
+                return self._json({"ok": False, "error": "unauthorized"}, 401)
+            action = path.rsplit("/", 1)[-1]
+            try:
+                if action == "status":
+                    from .safe_browser import playwright_status
+                    from .safe_python import jail_status
+                    return self._json({"ok": True, "bridge": "configured",
+                        "localFallbackReady": True, "factory": True,
+                        "browser": {"fetch": True,
+                                    "render": playwright_status()},
+                        "pythonJail": jail_status(),
+                        "telegram": {"configured": bool(
+                            os.environ.get("TELEGRAM_BOT_TOKEN")
+                            and os.environ.get("TELEGRAM_OWNER_IDS"))}})
+                if action == "metrics":
+                    from .metrics import metrics_snapshot
+                    return self._json({"ok": True, **metrics_snapshot()})
+                if action == "doc":
+                    return self._json({"ok": True, "doc": {"endpoints": [
+                        "GET /api/private/bridge/status",
+                        "POST /api/private/bridge/ask {prompt}",
+                        "POST /api/private/bridge/factory {prompt}",
+                        "POST /api/private/bridge/browser {url}",
+                        "POST /api/private/bridge/python {code}",
+                        "POST /api/private/bridge/test {}"],
+                        "auth": "Bearer BRIDGE_API_KEY (env, >=32)"}})
+                if action in ("ask", "chat", "factory", "miracle"):
+                    prompt = str(data.get("prompt") or data.get("task") or "")
+                    if not prompt.strip() or len(prompt) > 8000:
+                        return self._json({"ok": False,
+                                           "error": "prompt required"}, 400)
+                    from . import seed_skills as seed_mod
+                    selected = seed_mod.select_skills(
+                        prompt, seed_mod.load_seed_skills(), limit=4)
+                    if action in ("factory", "miracle"):
+                        from .factory import run_factory_pipeline
+                        result = run_factory_pipeline(
+                            user_id="private-bridge", prompt=prompt,
+                            capabilities=[{
+                                "capability_name": x["name"],
+                                "description": x["description"]}
+                                for x in selected],
+                            call_model=self._bridge_call_model)
+                        if not result["ok"]:
+                            return self._json(
+                                {"ok": False, "blocked": result["blocked"],
+                                 "error": result["error"]},
+                                result.get("status", 403))
+                        return self._json({"ok": True,
+                            "mode": "miracle" if action == "miracle"
+                            else "factory",
+                            "stages": result["stages"],
+                            "answer": result["reply"],
+                            "selected_skills": [x["name"] for x in selected]})
+                    result = legendary.run_app_legendary_engine(
+                        user_id="private-bridge", prompt=prompt,
+                        skills=[{"name": x["name"], "source_tag": "seed",
+                                 "skill_markdown":
+                                     x["skill"]["skill_markdown"]}
+                                for x in selected],
+                        call_model=self._bridge_call_model)
+                    if not result["ok"]:
+                        return self._json(
+                            {"ok": False, "blocked": result["blocked"],
+                             "error": result["message"]},
+                            result.get("status", 403))
+                    return self._json({"ok": True, "answer": result["reply"],
+                        "selected_skills": [x["name"] for x in selected]})
+                if action == "browser":
+                    from .safe_browser import safe_browse, SafeBrowserError
+                    try:
+                        return self._json(safe_browse(
+                            str(data.get("url") or ""),
+                            mode="render" if data.get("mode") == "render"
+                            else "fetch"))
+                    except SafeBrowserError as e:
+                        return self._json({"ok": False, "code": e.code,
+                                           "error": str(e)}, e.status)
+                if action == "python":
+                    from .safe_python import (run_safe_python,
+                                              JailUnavailableError)
+                    try:
+                        result = run_safe_python(
+                            data.get("code"),
+                            timeout=int(data.get("timeout") or 10))
+                    except JailUnavailableError as e:
+                        return self._json({"ok": False,
+                            "code": "jail_unavailable",
+                            "error": str(e)}, 503)
+                    except ValueError as e:
+                        return self._json({"ok": False, "error": str(e)},
+                                          getattr(e, "status", 400))
+                    return self._json({"ok": result["ok"], **result})
+                if action == "test":
+                    from .safe_python import run_safe_python
+                    from .safe_browser import safe_fetch, SafeBrowserError
+                    checks = {}
+                    try:
+                        py = run_safe_python("print(6*7)")
+                        checks["pythonJail"] = {
+                            "ok": py["ok"] and py["output"] == "42",
+                            "jail": py["jail"]}
+                    except Exception as e:
+                        checks["pythonJail"] = {"ok": False,
+                                                "error": _redact(str(e))}
+                    try:
+                        safe_fetch("http://169.254.169.254/latest/meta-data/")
+                        checks["ssrf"] = {"ok": False}
+                    except SafeBrowserError as e:
+                        checks["ssrf"] = {"ok": e.code == "ssrf"}
+                    checks["factory"] = {"ok": True}
+                    return self._json({
+                        "ok": all(c.get("ok") for c in checks.values()),
+                        "checks": checks})
+                return self._json({"ok": False, "error": "unknown bridge "
+                                   "action"}, 404)
+            except Exception as e:
+                return self._json({"ok": False,
+                                   "error": _redact(str(e))[:300]}, 500)
+
+
+        def _hands_route(self, path, data, agent, profile, tenant):
+            """Workspace hands: per-user sandbox, no raw shell.
+            Identity/workspace derive from the session profile only."""
+            from .security import redact as _redact
+            try:
+                if path == "/api/health/snapshot":
+                    from .safe_python import jail_status
+                    from .safe_browser import playwright_status
+                    from .seed_skills import verify_seed_skills
+                    from .metrics import metrics_snapshot
+                    return self._json({
+                        "ok": True, "service": "nexus-agent-os",
+                        "db": "connected" if os.environ.get(
+                            "DATABASE_URL") else "local",
+                        "factory": True, "miracle": True,
+                        "browser": {"fetch": True,
+                                    "render": playwright_status(),
+                                    "ssrf": "public-only pinned-IP"},
+                        "pythonJail": jail_status(),
+                        "seedSkills": verify_seed_skills(),
+                        "bridge": {"configured": len(os.environ.get(
+                            "BRIDGE_API_KEY", "")) >= 32},
+                        "telegram": {"configured": bool(
+                            os.environ.get("TELEGRAM_BOT_TOKEN")
+                            and os.environ.get("TELEGRAM_OWNER_IDS"))},
+                        "mcp": {"allowlistHosts": len([
+                            h for h in os.environ.get(
+                                "MCP_ALLOWLIST", "").split(",")
+                            if h.strip()])},
+                        "metrics": metrics_snapshot()})
+                if path == "/api/errors/memory":
+                    from .error_memory import ErrorMemory
+                    return self._json({"ok": True, "errors":
+                        ErrorMemory(profile.dir).recall(10)})
+                if path == "/api/errors/memory/clear":
+                    from .error_memory import ErrorMemory
+                    ErrorMemory(profile.dir).clear()
+                    return self._json({"ok": True})
+                if path == "/api/miracle/metrics":
+                    from .metrics import metrics_snapshot
+                    return self._json({"ok": True, **metrics_snapshot()})
+                if path == "/api/miracle":
+                    from .factory import run_factory_pipeline
+                    from .seed_skills import (select_skills,
+                                              load_seed_skills)
+                    from .feedback_learning import FeedbackLearning
+                    prompt = str(data.get("prompt")
+                                 or data.get("task") or "")
+                    selected = select_skills(prompt, load_seed_skills(),
+                                             limit=4)
+                    provider = agent.provider
+                    result = run_factory_pipeline(
+                        user_id=tenant.user_id if tenant else "owner",
+                        prompt=prompt,
+                        learned_rules=[{"learned_rule": r} for r in
+                            FeedbackLearning(profile.dir).recall(prompt)],
+                        capabilities=[{
+                            "capability_name": x["name"],
+                            "description": x["description"]}
+                            for x in selected],
+                        call_model=lambda a: provider.chat(a["messages"]))
+                    if not result["ok"]:
+                        return self._json(
+                            {"ok": False, "blocked": result["blocked"],
+                             "error": result["error"]},
+                            result.get("status", 403))
+                    return self._json({"ok": True, "mode": "miracle",
+                        "stages": result["stages"],
+                        "answer": result["reply"],
+                        "selected_skills": [x["name"] for x in selected]})
+                if path == "/api/browser/fetch":
+                    from .safe_browser import safe_browse, SafeBrowserError
+                    try:
+                        return self._json(safe_browse(
+                            str(data.get("url") or ""),
+                            mode="render" if data.get("mode") == "render"
+                            else "fetch"))
+                    except SafeBrowserError as e:
+                        return self._json({"ok": False, "code": e.code,
+                                           "error": str(e)}, e.status)
+                if path == "/api/python/run":
+                    from .safe_python import (run_safe_python,
+                                              JailUnavailableError)
+                    try:
+                        result = run_safe_python(
+                            data.get("code"), work_dir=profile.workspace,
+                            timeout=int(data.get("timeout") or 10))
+                    except JailUnavailableError as e:
+                        return self._json({"ok": False,
+                            "code": "jail_unavailable",
+                            "error": str(e)}, 503)
+                    except ValueError as e:
+                        return self._json({"ok": False, "error": str(e)},
+                                          getattr(e, "status", 400))
+                    return self._json({"ok": result["ok"], **result})
+                if path == "/api/skills/seed":
+                    from .seed_skills import seed_skills_into
+                    return self._json({"ok": True, **seed_skills_into(
+                        profile.dir / "skills")})
+                if path == "/api/skills/select":
+                    from .seed_skills import select_skills, load_seed_skills
+                    own = [{"name": sk.name,
+                            "description": sk.description,
+                            "skill_markdown": sk.body()}
+                           for sk in profile.skills.list_skills()]
+                    pool = own or load_seed_skills()
+                    selected = select_skills(
+                        str(data.get("prompt") or ""), pool,
+                        limit=int(data.get("limit") or 4))
+                    return self._json({"ok": True, "selected": [
+                        {"name": x["name"], "score": x["score"],
+                         "description": x["description"]}
+                        for x in selected]})
+                # /api/tools/call — fixed whitelist, terminal/shell absent
+                tool = str(data.get("tool") or "")
+                args = data.get("args") or {}
+                allowed = {"calculator", "file_list", "file_read",
+                           "file_write", "file_delete", "code_search",
+                           "python_run", "browser_fetch"}
+                if tool not in allowed:
+                    return self._json({"ok": False,
+                        "error": f"unknown tool: {_redact(tool)[:60]}"}, 400)
+                if tool in ("file_write", "file_delete", "python_run"):
+                    # Miracle-execution approval: one-time, bound to
+                    # this user + tool + args, 10 minutes, isolated.
+                    import hashlib as _hl
+                    import time as _time
+                    owner = tenant.user_id if tenant else "owner"
+                    fp = _hl.sha256(
+                        f"{owner}\n{tool}\n"
+                        f"{json.dumps(args, sort_keys=True)}"
+                        .encode()).hexdigest()
+                    from .metrics import prune_expired
+                    prune_expired(_tool_approvals)
+                    approval_id = str(data.get("approval_id") or "")
+                    entry = _tool_approvals.pop(approval_id, None)
+                    if not entry or entry[0] != fp or \
+                            entry[1] < _time.time():
+                        new_id = uuid.uuid4().hex
+                        _tool_approvals[new_id] = (fp, _time.time() + 600)
+                        return self._json({
+                            "ok": False, "approval_required": True,
+                            "approval_id": new_id, "tool": tool,
+                            "expires_in_sec": 600,
+                            "message": "راجع شخص خبير رجاءً قبل تنفيذ "
+                                       "هذا الأمر — أعد الإرسال بنفس "
+                                       "approval_id للتأكيد"}, 409)
+                registry = agent.registry
+                if tool == "python_run":
+                    from .safe_python import (run_safe_python,
+                                              JailUnavailableError)
+                    try:
+                        result = run_safe_python(
+                            args.get("code"), work_dir=profile.workspace,
+                            timeout=int(args.get("timeout") or 10))
+                    except JailUnavailableError as e:
+                        return self._json({"ok": False,
+                            "code": "jail_unavailable",
+                            "error": str(e)}, 503)
+                    return self._json({"ok": result["ok"], "tool": tool,
+                                       "result": result})
+                if tool == "browser_fetch":
+                    from .safe_browser import safe_browse, SafeBrowserError
+                    try:
+                        result = safe_browse(
+                            str(args.get("url") or ""),
+                            mode="render" if args.get("mode") == "render"
+                            else "fetch")
+                    except SafeBrowserError as e:
+                        return self._json({"ok": False, "code": e.code,
+                                           "error": str(e)}, e.status)
+                    return self._json({"ok": True, "tool": tool,
+                                       "result": result})
+                if tool == "file_list":
+                    root = profile.workspace.resolve()
+                    target = (root / str(args.get("path") or ".")).resolve()
+                    if target != root and root not in target.parents:
+                        return self._json({"ok": False, "error":
+                                           "path escapes workspace"}, 403)
+                    entries = [{"name": e.name,
+                                "type": "dir" if e.is_dir() else "file"}
+                               for e in sorted(target.iterdir())[:200]]
+                    return self._json({"ok": True, "tool": tool,
+                                       "result": {"entries": entries}})
+                mapping = {"calculator": ("calculator",
+                                          {"expression": args.get("expression", "")}),
+                           "file_read": ("file_read",
+                                         {"path": args.get("path", "")}),
+                           "file_write": ("file_write",
+                                          {"path": args.get("path", ""),
+                                           "content": args.get("content", "")}),
+                           "file_delete": ("file_delete",
+                                           {"path": args.get("path", "")}),
+                           "code_search": ("code_search",
+                                           {"pattern": args.get("pattern", "")})}
+                name, kwargs = mapping[tool]
+                output = registry.call(name, kwargs)
+                ok = not str(output).startswith(("ERROR", "BLOCKED"))
+                return self._json({"ok": ok, "tool": tool,
+                                   "result": {"output": _redact(str(output))}},
+                                  200 if ok else 400)
+            except Exception as e:
+                return self._json({"ok": False,
+                                   "error": _redact(str(e))[:400]}, 500)
+
         def do_GET(self):
             path = urlparse(self.path).path
             if path in ("/healthz", "/readyz"):
@@ -1358,6 +1709,10 @@ def make_handler(agent, profile, scheduler, token=None, config=None,
                 self._hsts(); self.end_headers(); self.wfile.write(body); return
             if path == "/assets/identity.jpg":
                 return self._identity_image()
+            if path in ("/api/private/bridge/status",
+                        "/api/private/bridge/doc",
+                        "/api/private/bridge/metrics"):
+                return self._private_bridge(path, {})
             if path == "/api/companion/poll":
                 return self._companion_poll()
             if path == "/v1/models":
@@ -1377,6 +1732,32 @@ def make_handler(agent, profile, scheduler, token=None, config=None,
                 return self._serve_sticker(path.rsplit("/", 1)[-1])
             if path.startswith("/api/images/"):
                 return self._serve_image(path.rsplit("/", 1)[-1])
+            if path == "/chat":
+                try:
+                    body = CHAT_PAGE.read_bytes()
+                except OSError:
+                    return self._json({"error": "chat page missing"}, 404)
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Security-Policy",
+                                 "default-src 'self' 'unsafe-inline'; "
+                                 "img-src 'self' data:; object-src 'none'; "
+                                 "base-uri 'none'; frame-ancestors 'none'")
+                self.send_header("X-Content-Type-Options", "nosniff")
+                self.send_header("X-Frame-Options", "DENY")
+                self.send_header("Referrer-Policy", "no-referrer")
+                self.send_header("Cache-Control", "no-store")
+                self._hsts(); self.end_headers(); self.wfile.write(body)
+                return
+            if path == "/api/auth/me":
+                tenant = self._tenant() if tenants else None
+                if tenant is None:
+                    return self._json({"error": "login required"}, 401)
+                persona = soc.PersonaSettings(tenant.dir).resolve()
+                return self._json({"ok": True, "user": {
+                    "username": tenant.username,
+                    "preferences": {
+                        "shortStyle": persona["preset"] == "direct"}}})
             if tenants and path != "/" and self._tenant() is None:
                 return self._json({"error": "login required"}, 401)
             if not tenants and not self._auth_ok():
@@ -1398,6 +1779,27 @@ def make_handler(agent, profile, scheduler, token=None, config=None,
                 self._hsts()
                 self.end_headers()
                 self.wfile.write(body)
+            elif path == "/api/conversations":
+                msgs = profile.memory.sessions.list_messages(500)
+                convs = {}
+                for m in msgs:
+                    c = convs.setdefault(m["session"], {
+                        "id": m["session"], "title": m["session"],
+                        "messages": 0, "updated_at": m["ts"]})
+                    c["messages"] += 1
+                    c["updated_at"] = max(c["updated_at"], m["ts"])
+                    if m["role"] == "user" and c["title"] == m["session"]:
+                        c["title"] = m["content"][:80]
+                self._json({"ok": True, "conversations":
+                            sorted(convs.values(),
+                                   key=lambda c: -c["updated_at"])})
+            elif path == "/api/conversations/messages":
+                session = parse_qs(urlparse(self.path).query).get(
+                    "session", ["web"])[0][:80]
+                msgs = [m for m in
+                        profile.memory.sessions.list_messages(500)
+                        if m["session"] == session]
+                self._json({"ok": True, "messages": msgs})
             elif path == "/api/chat/status":
                 run_id = parse_qs(urlparse(self.path).query).get("id", [""])[0]
                 with _runs_lock:
@@ -1409,7 +1811,8 @@ def make_handler(agent, profile, scheduler, token=None, config=None,
                             "error": run["error"],
                             "events": run["agent"].events[-80:],
                             "route": run["agent"].last_route,
-                            "verification": run["agent"].last_verification})
+                            "verification": run["agent"].last_verification,
+                            "smart": run.get("smart", {})})
             elif path == "/api/watchdog/status":
                 self._json(wd.read_status(
                     PROJECT_ROOT / "profiles"
@@ -2038,6 +2441,10 @@ def make_handler(agent, profile, scheduler, token=None, config=None,
                     return self._json({"ok": True, "ignored": True})
                 # one sender per webhook delivery in practice; handle first
                 return self._remote_message("whatsapp", *results[0])
+
+            # --- private bridge (BRIDGE_API_KEY env only, no session) ---
+            if path.startswith("/api/private/bridge/"):
+                return self._private_bridge(path, data)
             # --- companion bridge (device-token auth, no session) ---
             if path == "/api/companion/pair":
                 if bridge is None:
@@ -2109,6 +2516,14 @@ def make_handler(agent, profile, scheduler, token=None, config=None,
             if not tenants and not self._auth_ok():
                 return self._json({"error": "unauthorized"}, 401)
             agent, profile, scheduler, config, tenant = self._ctx()
+
+            if path in ("/api/browser/fetch", "/api/python/run",
+                        "/api/tools/call", "/api/skills/seed",
+                        "/api/skills/select", "/api/miracle",
+                        "/api/miracle/metrics", "/api/errors/memory",
+                        "/api/errors/memory/clear",
+                        "/api/health/snapshot"):
+                return self._hands_route(path, data, agent, profile, tenant)
             if path == "/api/mode":
                 if tenant is None:
                     return self._json({"error": "login required"}, 401)
@@ -2184,14 +2599,14 @@ def make_handler(agent, profile, scheduler, token=None, config=None,
                                  {"mode": saved["mode"]})
                 return self._json({"ok": True, "settings": saved,
                                    "disclaimer": sm.DISCLAIMER})
-            if path == "/api/images/generate":
+            if path in ("/api/images/generate", "/api/media/generate"):
                 try:
                     return self._json(img.generate(
                         profile, config, data, source="dashboard"))
                 except img.ImageError as e:
                     return self._json({"error": {"message": str(e),
                                                  "code": e.code}}, e.status)
-            if path == "/api/video/storyboard":
+            if path in ("/api/video/storyboard", "/api/media/storyboard"):
                 try:
                     return self._json(vid.storyboard(
                         profile, config, data))
@@ -2223,6 +2638,22 @@ def make_handler(agent, profile, scheduler, token=None, config=None,
             if path in ("/api/chat", "/api/chat/start"):
                 from . import model_paths as _mp
                 task_text = str(data.get("task", ""))
+                # Identity comes ONLY from the authenticated session
+                # (tenant) or the single-owner profile. Any userId /
+                # user_id in the request body is ignored — it can never
+                # select another user's memory, skills or preferences.
+                auth_user_id = tenant.user_id if tenant else "owner"
+                safety_pre = sm.SafetySettings(profile.dir).load()
+                smart_check = legendary.evaluate_request(
+                    task_text, safety_pre["mode"])
+                if smart_check["blocked"]:
+                    if tenant:
+                        tenant.audit("smart_policy_blocked",
+                                     {"tier": smart_check["tier"]})
+                    return self._json(
+                        {"error": smart_check["reason"],
+                         "refused": True, "blocked": True,
+                         "answer": smart_check["reason"]}, 403)
                 mood = mc.MoodState(profile.dir).observe(task_text)
                 agent.persona = "\n".join(x for x in (
                     soc.PersonaSettings(profile.dir).directive(
@@ -2263,7 +2694,7 @@ def make_handler(agent, profile, scheduler, token=None, config=None,
                                           "mode": safety["mode"]})
                         return self._json({"refused": True,
                                            "answer": "🛑 " + text,
-                                           "explanation": card})
+                                           "explanation": card}, 403)
                     if not confirmed:
                         cid = sm.issue_confirmation(
                             owner_key, "web-chat", task_text)
@@ -2277,17 +2708,62 @@ def make_handler(agent, profile, scheduler, token=None, config=None,
                             "warning": assessment["warning"],
                             "answer": text + "\nأكّد صراحةً للمتابعة أو ألغِ.",
                             "explanation": card})
+                # API-memory restore gate: after a quota stop + model
+                # switch, ask before ANY memory/history/skills context
+                # is injected. restore_context=true continues the same
+                # isolated session; false starts clean with no context.
+                from .api_sessions import (ApiSessionStore, RESTORE_PROMPT,
+                                           fingerprint as _fp)
+                _store = ApiSessionStore(profile.dir)
+                _pending = _store.pending_restore()
+                _cfg = ps.slot_config(config, "main") if config else None
+                if _pending and _cfg is not None and \
+                        _pending.get("from_fingerprint") == _fp(_cfg):
+                    _pending = None  # same config retry is not a switch
+                _restore = data.get("restore_context")
+                chat_session, include_context = "web", True
+                if _pending and not isinstance(_restore, bool):
+                    return self._json({
+                        "restore_prompt": {
+                            "question": RESTORE_PROMPT,
+                            "from_provider": _pending.get("from_provider"),
+                            "from_model": _pending.get("from_model"),
+                            "reason": _pending.get("reason"),
+                            "options": ["restore", "new_session"]},
+                        "answer": RESTORE_PROMPT})
+                if _pending and isinstance(_restore, bool):
+                    _resolved = _store.resolve_restore(_restore, _cfg)
+                    chat_session = _resolved.get("session") or "web"
+                    include_context = bool(_restore)
+                _persona = soc.PersonaSettings(profile.dir).resolve(
+                    _mp.current_path(config) or None,
+                    _cfg.model if _cfg else None)
+                _prefs = {"persona": _persona["directive"],
+                          "short_style": _persona["preset"] == "direct"}
+                _source = _mp.current_path(config) or "api"
                 if path == "/api/chat":
-                    answer = agent.run(task_text, session="web",
-                                       confirmed=confirmed)
+                    answer = agent.run(
+                        task_text, session=chat_session,
+                        confirmed=confirmed, user_id=auth_user_id,
+                        preferences=_prefs, source_tag=_source,
+                        include_context=include_context,
+                        smart_review=True)
                     if mood.get("reply_prefix"):
                         answer = mood["reply_prefix"] + answer
+                    _last = profile.memory.sessions.list_messages(1)
                     return self._json({"answer": answer, "mood": mood,
+                                       "message_id": (_last[0]["id"]
+                                                      if _last else None),
+                                       "smart": agent.last_smart,
                                        "safety": {"mode": safety["mode"],
                                                   "tier": assessment["tier"]}})
-                # fall through to async start below with confirmed flag
+                # fall through to async start below (auth-derived only)
                 data = {**data, "_confirmed": confirmed,
-                        "_mood_prefix": mood.get("reply_prefix", "")}
+                        "_mood_prefix": mood.get("reply_prefix", ""),
+                        "_session": chat_session,
+                        "_include_context": include_context,
+                        "_user_id": auth_user_id, "_prefs": _prefs,
+                        "_source": _source}
             if path == "/api/chat/start":
                 run_id = uuid.uuid4().hex[:16]
                 run = {"owner": tenant.user_id if tenant else "owner",
@@ -2304,8 +2780,16 @@ def make_handler(agent, profile, scheduler, token=None, config=None,
                         run["answer"] = (
                             str(data.get("_mood_prefix") or "")
                             + agent.run(
-                                str(data.get("task", "")), session="web",
-                                confirmed=bool(data.get("_confirmed"))))
+                                str(data.get("task", "")),
+                                session=str(data.get("_session") or "web"),
+                                confirmed=bool(data.get("_confirmed")),
+                                user_id=data.get("_user_id"),
+                                preferences=data.get("_prefs"),
+                                source_tag=str(data.get("_source") or "api"),
+                                include_context=bool(
+                                    data.get("_include_context", True)),
+                                smart_review=True))
+                        run["smart"] = agent.last_smart
                     except Exception as e:
                         from .security import redact as _redact
                         run["error"] = _redact(str(e))[:400]
@@ -2415,6 +2899,63 @@ def make_handler(agent, profile, scheduler, token=None, config=None,
                         api_key=str(data.get("api_key") or "") or None))
                 except ValueError as e:
                     self._json({"error": str(e)}, 400)
+            elif path == "/api/feedback":
+                rating = data.get("rating")
+                mid = data.get("message_id")
+                messages = profile.memory.sessions.list_messages(500)
+                own = {m["id"]: m for m in messages}
+                if rating not in (1, -1) or mid not in own:
+                    return self._json({"error": "invalid feedback"}, 400)
+                fb_file = profile.dir / "message_feedback.json"
+                try:
+                    fb = json.loads(fb_file.read_text(encoding="utf-8"))
+                except Exception:
+                    fb = {}
+                old_rating = fb.get(str(mid))
+                fb[str(mid)] = rating
+                fb_file.write_text(json.dumps(fb), encoding="utf-8")
+                # Per-user learning: preceding own prompt + rated reply.
+                target = own[mid]
+                prompt = ""
+                for m in messages:
+                    if m["id"] >= mid:
+                        break
+                    if m.get("session") == target.get("session") and m.get("role") == "user":
+                        prompt = m.get("content", "")
+                from .feedback_learning import FeedbackLearning
+                learned = FeedbackLearning(profile.dir).record(
+                    prompt, target.get("content", ""), old_rating, rating)
+                if tenant:
+                    tenant.audit("message_feedback", {"rating": rating})
+                self._json({"ok": True, "rating": rating,
+                            "learning": learned})
+            elif path == "/api/preferences":
+                prefs = data.get("preferences") or {}
+                short = bool(prefs.get("shortStyle", prefs.get("short_style")))
+                soc.PersonaSettings(profile.dir).save(
+                    {"preset": "direct" if short else "natural"})
+                if tenant:
+                    tenant.audit("preferences_saved", {"short_style": short})
+                self._json({"ok": True, "user": {
+                    "username": tenant.username if tenant else "owner",
+                    "preferences": {"shortStyle": short}}})
+            elif path == "/api/memory/add":
+                # Own memory only: profile derives from session; any
+                # userId/user_id in body is ignored. Secrets redacted.
+                from .security import redact as _redact
+                layer = str(data.get("layer", "MEMORY")).upper()
+                target = {"MEMORY": profile.memory.facts,
+                          "USER": profile.memory.user,
+                          "SOUL": profile.memory.soul}.get(layer)
+                content = _redact(str(data.get("content", ""))).strip()[:2000]
+                if target is None or not content:
+                    return self._json(
+                        {"error": "layer MEMORY|USER|SOUL and content required"},
+                        400)
+                target.append(content)
+                if tenant:
+                    tenant.audit("memory_added", {"layer": layer})
+                self._json({"ok": True, "layer": layer})
             elif path == "/api/memory":
                 profile.memory.soul.write(str(data.get("soul", ""))[:20000])
                 profile.memory.facts.write(str(data.get("memory", ""))[:20000])

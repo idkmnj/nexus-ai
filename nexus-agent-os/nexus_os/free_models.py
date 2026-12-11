@@ -217,6 +217,11 @@ def build_chain(config, primary_cfg, slot_configs=None):
             pass
 
     add(primary_cfg)
+    if path == "api" and not is_free_provider(primary_cfg.name) \
+            and not primary_cfg.api_key and primary_cfg.name != "mock":
+        for m in FREE_CHAT_MODELS:
+            add(free_config(m["model"], primary_cfg.temperature,
+                            primary_cfg.max_tokens, primary_cfg.timeout))
     free_fallback = str(config.env.get("LLM_FREE_FALLBACK", "")).strip() \
         in ("1", "true", "yes")
     if is_free_provider(primary_cfg.name):
@@ -231,6 +236,12 @@ def build_chain(config, primary_cfg, slot_configs=None):
         if cfg.name in mp.LOCAL_PROVIDERS or cfg.api_key \
                 or is_free_provider(cfg.name):
             add(cfg)
+    # Path set to API but slot still mock / own-key without key:
+    # free keyless is the working default inside that path.
+    if path == "api" and not chain:
+        for m in FREE_CHAT_MODELS:
+            add(free_config(m["model"], primary_cfg.temperature,
+                            primary_cfg.max_tokens, primary_cfg.timeout))
     if free_fallback and not is_free_provider(primary_cfg.name):
         for m in FREE_CHAT_MODELS:
             add(free_config(m["model"], primary_cfg.temperature,

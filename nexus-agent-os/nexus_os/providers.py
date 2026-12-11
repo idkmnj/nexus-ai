@@ -9,6 +9,7 @@ never returned to the dashboard, never logged, and stripped from errors.
 import json
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
 
@@ -295,6 +296,30 @@ class OpenAICompatProvider(BaseProvider):
         return result
 
 
+class PollinationsProvider(OpenAICompatProvider):
+    """Keyless free route. POST quota is per-IP (shared hosts exhaust
+    it); the classic GET route answers when POST returns 402."""
+    def chat(self, messages, tools=None) -> str:
+        try:
+            return super().chat(messages, tools=tools)
+        except ProviderError:
+            pass  # quota/pressure: classic GET route below
+        prompt = "\n\n".join(
+            f"{m.role}: {m.content}" for m in messages)[-12000:]
+        url = ("https://text.pollinations.ai/"
+               + urllib.parse.quote(prompt, safe="")
+               + "?model=" + urllib.parse.quote(self.cfg.model))
+        req = urllib.request.Request(url, headers={"User-Agent": "NEXUS-Agent"})
+        try:
+            with urllib.request.urlopen(req, timeout=self.cfg.timeout) as r:
+                text = r.read(1_000_001).decode(errors="replace").strip()
+        except Exception as e:
+            raise ProviderError(_clean_error(e)) from e
+        if not text:
+            raise ProviderError("free route returned empty reply")
+        return text
+
+
 class AnthropicProvider(BaseProvider):
     def __init__(self, cfg: ProviderConfig, api_key=None):
         self.cfg = cfg
@@ -371,6 +396,8 @@ def make_provider(cfg: ProviderConfig, config=None) -> BaseProvider:
         provider = MockProvider()
         provider.cfg = cfg
         return provider
+    if cfg.name == "pollinations":
+        return PollinationsProvider(cfg, None)
     if cfg.name == "anthropic":
         return AnthropicProvider(cfg, key)
     return OpenAICompatProvider(cfg, key)

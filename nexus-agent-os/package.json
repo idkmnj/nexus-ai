@@ -1,0 +1,27 @@
+{
+  "name": "nexus-agent-os",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "check": "node --check server.js && node --check routes.js && node --check auth.js && node --check appEngine.js && node --check policy.js && node --check privateBridgeRoute.js && node --check learning.js && node --check factoryPipeline.js && node --check safeBrowser.js && node --check safePython.js && node --check workspaceTools.js && node --check browserRoute.js && node --check telegramBridgeBot.js && node --check seedSkills.js && node --check skillSelector.js && node --check mcpHttp.js && node --check metrics.js && node --check errorMemory.js && node --check healthSnapshot.js && node --check ecosystem.config.cjs && node --check mediaRoute.js",
+    "test:server": "node --test tests/server.test.mjs",
+    "test:factory": "node --test tests/factory_browser_tools.test.mjs",
+    "verify": "node scripts/verify.mjs",
+    "proof": "node scripts/live-proof.mjs",
+    "test:full": "node scripts/full-suite.mjs",
+    "readiness": "node scripts/readiness.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "dotenv": "^16.6.1",
+    "express": "^4.22.3",
+    "pg": "^8.23.1",
+    "playwright-core": "1.57.0"
+  },
+  "devDependencies": {
+    "pm2": "6.0.14"
+  }
+}
