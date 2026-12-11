@@ -26,6 +26,8 @@ import { registerMetricsRoute } from './metrics.js';
 import { registerErrorMemoryRoute } from './errorMemory.js';
 import { registerHealthSnapshotRoute } from './healthSnapshot.js';
 import { registerMediaRoute } from './mediaRoute.js';
+import { registerOperationalAlertsRoute }
+  from './operationalAlerts.js';
 import { recallFeedbackPatterns } from './learning.js';
 import { redactSecrets } from './policy.js';
 
@@ -57,6 +59,17 @@ export function createApp({ pool, env = process.env } = {}) {
   app.use(express.json({ limit: '1mb' }));
   app.use(express.urlencoded({ extended: true, limit: '1mb' }));
   app.use((req, res, next) => {
+    // Bearer/android-client calls may read cross-origin; cookie auth
+    // gets no Allow-Credentials and stays same-origin only.
+    if (String(req.headers.authorization || '').startsWith('Bearer ')
+        || req.headers['x-nexus-client'] === 'android') {
+      res.setHeader('Access-Control-Allow-Origin', '*');
+      res.setHeader('Access-Control-Allow-Headers',
+        'Authorization, Content-Type, X-Nexus-Client, X-LLM-Api-Key');
+      res.setHeader('Access-Control-Allow-Methods',
+        'GET, POST, PATCH, DELETE, OPTIONS');
+    }
+    if (req.method === 'OPTIONS') return res.status(204).end();
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('X-Frame-Options', 'DENY');
     res.setHeader('Referrer-Policy', 'no-referrer');
@@ -109,8 +122,23 @@ export function createApp({ pool, env = process.env } = {}) {
   };
   app.get('/', serveChat);
   app.get('/chat', serveChat);
+  app.get('/assets/identity.jpg', async (req, res) => {
+    res.type('jpeg').send(
+      await readFile(new URL('./assets/identity.jpg', import.meta.url)));
+  });
 
-  async function issueSession(res, user) {
+  const loginAttempts = new Map(); // ip|identifier -> {n, until}
+  function loginLimited(key) {
+    const now = Date.now(); const rec = loginAttempts.get(key);
+    if (rec && rec.until > now && rec.n >= 10) return true;
+    if (!rec || rec.until <= now) loginAttempts.set(key, { n: 0, until: now + 600000 });
+    return false;
+  }
+  function loginFailed(key) {
+    const rec = loginAttempts.get(key) || { n: 0, until: Date.now() + 600000 };
+    rec.n += 1; loginAttempts.set(key, rec);
+  }
+  async function issueSession(req, res, user) {
     const raw = newSessionToken();
     await pool.query(
       `INSERT INTO sessions(user_id,token_hash,source_channel,expires_at)
@@ -120,39 +148,73 @@ export function createApp({ pool, env = process.env } = {}) {
     res.setHeader('Set-Cookie',
       `nexus_session=${encodeURIComponent(raw)}; HttpOnly; SameSite=Lax; `
       + `Path=/; Max-Age=604800${secure}`);
-    return res.json({ ok: true });
+    const payload = { ok: true, user: { username: user.username,
+      email: user.email || '', displayName: user.display_name || user.username } };
+    if (req.headers['x-nexus-client'] === 'android') payload.sessionToken = raw;
+    return res.json(payload);
   }
 
   app.post('/api/auth/register', async (req, res) => {
-    const username = String(req.body?.username || '').trim();
+    const email = String(req.body?.email || '').trim().toLowerCase();
+    const name = String(req.body?.name || '').trim().slice(0, 80);
+    let username = String(req.body?.username || '').trim();
     const password = String(req.body?.password || '');
+    if (email && (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.length > 254)) {
+      return res.status(400).json({ ok: false, error: 'invalid email' });
+    }
+    if (!username && email) {
+      username = email.split('@')[0].replace(/[^A-Za-z0-9_.-]/g, '_').slice(0, 24);
+      if (username.length < 3) username = (username + '_user').slice(0, 24);
+    }
     if (!/^[A-Za-z0-9_.-]{3,32}$/.test(username)
         || password.length < 8 || password.length > 256) {
-      return res.status(400).json({ ok: false, error: 'invalid credentials' });
+      return res.status(400).json({ ok: false,
+        error: 'invalid credentials (password at least 8 characters)' });
     }
-    try {
-      const { rows } = await pool.query(
-        `INSERT INTO users(username,password_hash) VALUES($1,$2)
-         RETURNING id,username`, [username, await hashPassword(password)]);
-      return issueSession(res, rows[0]);
-    } catch {
-      return res.status(400).json({ ok: false, error: 'username unavailable' });
+    const hash = await hashPassword(password);
+    for (let attempt = 0; attempt < 20; attempt++) {
+      try {
+        const { rows } = await pool.query(
+          `INSERT INTO users(username,email,display_name,password_hash)
+           VALUES($1,$2,$3,$4) RETURNING id,username,email,display_name`,
+          [username, email || null, name || username, hash]);
+        return issueSession(req, res, rows[0]);
+      } catch (err) {
+        // Username collision with an email sign-up: retry suffixed.
+        // Email collision is final (generic message, no enumeration
+        // beyond what registration itself reveals).
+        if (email && /users_email/.test(String(err.constraint || err.message))) {
+          return res.status(400).json({ ok: false, error: 'email already registered' });
+        }
+        if (!email) break;
+        username = username.slice(0, 24) + '_' + Math.random().toString(16).slice(2, 6);
+      }
     }
+    return res.status(400).json({ ok: false, error: 'username unavailable' });
   });
 
   app.post('/api/auth/login', async (req, res) => {
-    const username = String(req.body?.username || '').trim();
+    const identifier = String(req.body?.email || req.body?.username || '')
+      .trim().toLowerCase();
     const password = String(req.body?.password || '').slice(0, 256);
+    const limitKey = `${req.ip || 'unknown'}|${identifier}`;
+    if (loginLimited(limitKey)) {
+      return res.status(429).json({ ok: false,
+        error: 'too many login attempts — wait and retry' });
+    }
     try {
       const { rows } = await pool.query(
-        'SELECT id,username,password_hash FROM users WHERE lower(username)=lower($1)',
-        [username]);
+        `SELECT id,username,email,display_name,password_hash FROM users
+          WHERE lower(username)=lower($1) OR lower(email)=lower($1)`,
+        [identifier]);
       const user = rows[0];
       const ok = await verifyPassword(password, user?.password_hash || DUMMY_HASH);
       if (!user || !ok) {
+        loginFailed(limitKey);
         return res.status(401).json({ ok: false, error: 'invalid credentials' });
       }
-      return issueSession(res, user);
+      loginAttempts.delete(limitKey);
+      return issueSession(req, res, user);
     } catch (err) {
       console.error('[LOGIN ERROR]', redactSecrets(err.message));
       return res.status(500).json({ ok: false, error: 'login unavailable' });
@@ -213,6 +275,7 @@ export function createApp({ pool, env = process.env } = {}) {
   registerErrorMemoryRoute(app, { requireAuth });
   registerHealthSnapshotRoute(app, { pool, requireAuth, env });
   registerMediaRoute(app, { requireAuth, env });
+  registerOperationalAlertsRoute(app, { pool, requireAuth, env });
 
   app.use('/api', (req, res) => res.status(404).json({
     ok: false, error: 'المسار غير موجود.' }));

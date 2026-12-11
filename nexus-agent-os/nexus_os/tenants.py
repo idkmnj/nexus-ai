@@ -169,8 +169,18 @@ class TenantStore:
         os.chmod(tmp, 0o600)
         os.replace(tmp, self._file)
 
-    def _register_locked(self, username: str, password: str) -> Tenant:
+    def _register_locked(self, username: str, password: str,
+                         email: str = "", display_name: str = "") -> Tenant:
         username = (username or "").strip()
+        email = (email or "").strip().lower()
+        display_name = (display_name or "").strip()[:80]
+        if email:
+            if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email) or len(email) > 254:
+                raise ValueError("invalid email")
+            if not username:
+                base = re.sub(r"[^A-Za-z0-9_.-]", "_", email.split("@")[0])[:24] or "user"
+                if len(base) < 3: base = (base + "_user")[:24]
+                username = base
         if not _USERNAME.match(username):
             raise ValueError("username: 3-32 chars [A-Za-z0-9_.-]")
         if len(password or "") > 256:
@@ -178,13 +188,26 @@ class TenantStore:
         if len(password or "") < 8:
             raise ValueError("password must be at least 8 characters")
         data = self._load()
+        if email and any((u.get("email") or "").lower() == email
+                         for u in data["users"].values()):
+            raise ValueError("email already registered")
         if any(u["username"].lower() == username.lower()
                for u in data["users"].values()):
-            raise ValueError("username already taken")
+            if not email:
+                raise ValueError("username already taken")
+            for _ in range(20):
+                cand = f"{username[:24]}_{secrets.token_hex(2)}"
+                if not any(u["username"].lower() == cand.lower()
+                           for u in data["users"].values()):
+                    username = cand; break
+            else:
+                raise ValueError("username already taken")
         user_id = "u_" + uuid.uuid4().hex[:16]
         salt = secrets.token_bytes(16)
         data["users"][user_id] = {
-            "username": username, "salt": salt.hex(),
+            "username": username, "email": email,
+            "display_name": display_name or username,
+            "salt": salt.hex(),
             "pw": _hash_pw(password, salt), "created": time.time()}
         self._save(data)
         tenant = self._tenant_locked(user_id)
@@ -204,7 +227,8 @@ class TenantStore:
             raise ValueError("too many login attempts — wait and retry")
         data = self._load()
         user_id = next((uid for uid, u in data["users"].items()
-                        if u["username"].lower() == uname), None)
+                        if u["username"].lower() == uname
+                        or (u.get("email") or "").lower() == uname), None)
         if not user_id:
             _hash_pw(password or "", b"\x00" * 16)  # timing equalizer
             self._login_limiter.record_failure(limit_key)
@@ -253,13 +277,16 @@ class TenantStore:
             rec = self._load()["users"].get(user_id)
             if not rec:
                 raise KeyError(f"unknown user {user_id}")
-            self._tenants[user_id] = Tenant(self.root, user_id, rec["username"])
+            t = Tenant(self.root, user_id, rec["username"])
+            t.email = rec.get("email", "")
+            t.display_name = rec.get("display_name", rec["username"])
+            self._tenants[user_id] = t
         return self._tenants[user_id]
 
     # Public entry points: registry access serialized (see _lock).
-    def register(self, username, password):
+    def register(self, username, password, email="", display_name=""):
         with self._lock:
-            return self._register_locked(username, password)
+            return self._register_locked(username, password, email, display_name)
 
     def login(self, username, password, ip=""):
         with self._lock:

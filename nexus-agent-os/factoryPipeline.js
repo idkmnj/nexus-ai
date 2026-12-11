@@ -5,9 +5,11 @@
 // (caller fetches them by req.user.id), history roles are whitelisted
 // so stored text can never become a system instruction, and nothing
 // is auto-saved to skills/memory — Self-Upgrade is reply text only.
-import { evaluateRequest, redactSecrets } from './policy.js';
+import { evaluateRequest, redactSecrets, sanitizePrompt }
+  from './policy.js';
 import { withRetry, withSelfCorrection, recordMetric } from './metrics.js';
 import { errorMemory } from './errorMemory.js';
+import { createJobBudget, jobAudit } from './jobBudget.js';
 
 const TRIGGERS = [
   'معجزة', 'مصنع', 'تصنيع', 'ابني نظام', 'ابني مشروع', 'بناء كامل',
@@ -26,8 +28,22 @@ const clean = (v, max) => redactSecrets(String(v ?? '')).slice(0, max);
 export async function runFactoryPipeline({
   userId, prompt, history = [], learnedRules = [], capabilities = [],
   preferences = {}, mode = 'restricted', confirmed = false, callModel,
+  budget = createJobBudget({ maxSteps: 6 }),
 } = {}) {
-  const safePrompt = clean(String(prompt || '').trim(), 8000);
+  const sanitized = sanitizePrompt(String(prompt || '').trim(),
+                                   { maxChars: 8000 });
+  const safePrompt = clean(sanitized.text, 8000);
+  if (sanitized.jailbreakDetected) {
+    jobAudit.record(userId, { type: 'miracle',
+      status: safePrompt ? 'jailbreak_sanitized' : 'jailbreak_blocked',
+      stepsUsed: 0, elapsedMs: budget.elapsedMs() });
+    if (!safePrompt) {
+      return { ok: false, blocked: true, status: 403, mode: 'factory',
+               stages: [...FACTORY_STAGES], jailbreakBlocked: true,
+               budget: budget.snapshot(),
+               error: '🛑 محاولة تجاوز تعليمات محجوبة.' };
+    }
+  }
   if (!safePrompt) {
     return { ok: false, blocked: false, status: 400, mode: 'factory',
              error: 'prompt required' };
@@ -73,7 +89,8 @@ export async function runFactoryPipeline({
       // Whitelist: only assistant stays assistant; anything else
       // (including a stored "system") is downgraded to user text.
       role: m?.role === 'assistant' ? 'assistant' : 'user',
-      content: clean(m?.content, 4000),
+      content: clean(sanitizePrompt(m?.content || '',
+                                     { maxChars: 4000 }).text, 4000),
     })).filter((m) => m.content);
 
   const messages = [
@@ -88,15 +105,36 @@ export async function runFactoryPipeline({
   // LLM repair: empty/error-shaped replies get a bounded repair
   // pass through the SAME callModel — which routes.js binds to the
   // caller's own per-request key only. No operator/env key fallback.
-  const correction = await withSelfCorrection(
+  let correction;
+  try {
+    correction = await withSelfCorrection(
     async (round, feedback) => {
       const msgs = feedback
         ? [...messages, { role: 'user', content:
             `الرد السابق غير صالح (${feedback}). أعد الإنتاج كاملاً بمراحل المصنع الأربع.` }]
         : messages;
       const { result } = await withRetry(
-        () => callModel({ userId, messages: msgs, routeMode: 'deep',
-                          pipelineMode: 'factory', repairRound: round }),
+        async () => {
+          if (!budget.consumeStep()) {
+            throw Object.assign(new Error('job budget exceeded'),
+                                { status: 408, budgetExceeded: true });
+          }
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(),
+                                   budget.remainingMs());
+          try {
+            return await Promise.race([
+              callModel({ userId, messages: msgs, routeMode: 'deep',
+                          pipelineMode: 'factory', repairRound: round,
+                          timeoutMs: budget.remainingMs(),
+                          signal: controller.signal }),
+              new Promise((_, reject) => controller.signal
+                .addEventListener('abort', () => reject(Object.assign(
+                  new Error('job budget exceeded'),
+                  { status: 408, budgetExceeded: true })), { once: true })),
+            ]);
+          } finally { clearTimeout(timer); }
+        },
         { name: 'factory_model', maxAttempts: 3 });
       return result;
     },
@@ -108,16 +146,34 @@ export async function runFactoryPipeline({
       return { ok: !bad, feedback: bad ? 'رد فارغ أو قصير جداً' : '' };
     },
     { name: 'factory_repair', maxRounds: 2 });
+  } catch (err) {
+    if (err?.budgetExceeded) {
+      recordMetric('factory_pipeline', { ok: false });
+      jobAudit.record(userId, { type: 'miracle', status: 'budget_exceeded',
+        stepsUsed: budget.snapshot().stepsUsed,
+        elapsedMs: budget.elapsedMs() });
+      return { ok: false, blocked: false, status: 408, mode: 'factory',
+               stages: [...FACTORY_STAGES], budgetExceeded: true,
+               budget: budget.snapshot(),
+               error: 'انتهت ميزانية المهمة (الوقت أو الخطوات).' };
+    }
+    throw err;
+  }
   const rawReply = correction.result;
   const attempts = correction.rounds;
   const healed = correction.corrected;
   recordMetric('factory_pipeline', { ok: Boolean(String(rawReply || '').trim()) });
+  jobAudit.record(userId, { type: 'miracle',
+    status: String(rawReply || '').trim() ? 'ok' : 'empty',
+    stepsUsed: budget.snapshot().stepsUsed,
+    elapsedMs: budget.elapsedMs() });
   const reply = clean(String(rawReply || '').trim(), 30000);
   return {
     ok: Boolean(reply), blocked: false, mode: 'factory',
     stages: [...FACTORY_STAGES],
     reply: reply || 'تعذّر إخراج رد واضح؛ جرّب إعادة صياغة الطلب.',
-    attempts, healed,
+    attempts, healed, budget: budget.snapshot(),
+    jailbreakSanitized: sanitized.jailbreakDetected,
   };
 }
 

@@ -38,6 +38,8 @@ const suites = [
       () => ({ passed: 1, failed: 0, total: 1 })),
   run('js_factory', 'node',
       ['--test', 'tests/factory_browser_tools.test.mjs'], nodeCounts),
+  run('js_cleanup', 'node',
+      ['--test', 'tests/job_budget_cleanup.test.mjs'], nodeCounts),
   run('js_server', 'node', ['--test', 'tests/server.test.mjs'], nodeCounts),
   run('verify', 'node', ['scripts/verify.mjs'], jsonCounts),
   run('live_proof', 'node', ['scripts/live-proof.mjs'], jsonCounts),

@@ -1261,6 +1261,23 @@ def make_handler(agent, profile, scheduler, token=None, config=None,
                 self.send_header("Strict-Transport-Security",
                                  "max-age=31536000; includeSubDomains")
 
+        def _cors(self):
+            # No Allow-Credentials: cookie auth stays same-origin only.
+            # Bearer/android-client calls may read responses cross-origin.
+            if (self.headers.get("Authorization", "").startswith("Bearer ")
+                    or self.headers.get("X-Nexus-Client") == "android"):
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.send_header("Access-Control-Allow-Headers",
+                                 "Authorization, Content-Type, X-Nexus-Client, X-LLM-Api-Key")
+                self.send_header("Access-Control-Allow-Methods",
+                                 "GET, POST, PATCH, DELETE, OPTIONS")
+
+        def do_OPTIONS(self):
+            self.send_response(204)
+            self._cors()
+            self.send_header("Access-Control-Max-Age", "600")
+            self.end_headers()
+
         def _session_token(self):
             auth = self.headers.get("Authorization", "")
             if auth.startswith("Bearer "):
@@ -1314,6 +1331,13 @@ def make_handler(agent, profile, scheduler, token=None, config=None,
             origin = self.headers.get("Origin")
             if not origin:
                 return True  # curl / same-origin form posts
+            # Bearer tokens are not ambient credentials (no CSRF), and
+            # the Android app logs in cross-origin with body credentials
+            # receiving its session token in the response only.
+            if self.headers.get("Authorization", "").startswith("Bearer "):
+                return True
+            if self.headers.get("X-Nexus-Client") == "android":
+                return True
             host = self.headers.get("Host", "")
             return urlparse(origin).netloc == host
 
@@ -1335,6 +1359,7 @@ def make_handler(agent, profile, scheduler, token=None, config=None,
             self.send_header("Referrer-Policy", "no-referrer")
             self.send_header("Cache-Control", "no-store")
             self.send_header("X-Robots-Tag", "noindex, nofollow")
+            self._cors()
             self._hsts()
             self.end_headers()
             self.wfile.write(body)
@@ -1756,6 +1781,8 @@ def make_handler(agent, profile, scheduler, token=None, config=None,
                 persona = soc.PersonaSettings(tenant.dir).resolve()
                 return self._json({"ok": True, "user": {
                     "username": tenant.username,
+                    "email": getattr(tenant, "email", ""),
+                    "displayName": getattr(tenant, "display_name", tenant.username),
                     "preferences": {
                         "shortStyle": persona["preset"] == "direct"}}})
             if tenants and path != "/" and self._tenant() is None:
@@ -2482,16 +2509,25 @@ def make_handler(agent, profile, scheduler, token=None, config=None,
                 try:
                     if path.endswith("register"):
                         tenants.register(str(data.get("username", "")),
-                                         str(data.get("password", "")))
+                                         str(data.get("password", "")),
+                                         email=str(data.get("email", "")),
+                                         display_name=str(data.get("name", "")))
                     token = tenants.login(
-                        str(data.get("username", "")),
+                        str(data.get("email") or data.get("username", "")),
                         str(data.get("password", "")),
                         ip=self.client_address[0])
                 except ValueError as e:
                     return self._json({"error": str(e)}, 400)
-                body = json.dumps({"ok": True}).encode()
+                payload = {"ok": True}
+                if self.headers.get("X-Nexus-Client") == "android":
+                    # APK cannot use the cross-origin cookie; it stores
+                    # this token in its encrypted secret store and sends
+                    # it as Bearer. Server keeps only the SHA-256 hash.
+                    payload["sessionToken"] = token
+                body = json.dumps(payload).encode()
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json")
+                self._cors()
                 secure = "; Secure" if self._is_https() else ""
                 self.send_header("Set-Cookie",
                                  f"nexus_session={token}; HttpOnly; "

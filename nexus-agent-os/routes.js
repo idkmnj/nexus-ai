@@ -17,6 +17,7 @@ import { shouldUseFactoryMode, runFactoryPipeline } from './factoryPipeline.js';
 import { selectSkills } from './skillSelector.js';
 import { redactSecrets } from './policy.js';
 import { recordFeedbackLearning } from './learning.js';
+import { runMultiBotConversation } from './multiBotConversation.js';
 
 const RESTORE_PROMPT = 'هل تريد استرجاع بيانات محادثة الـ API الخاصة بك؟';
 
@@ -172,11 +173,57 @@ export function chatAndDataRoutes(app, deps) {
       if (!result.ok) {
         return res.status(result.status || 403).json({
           ok: false, blocked: result.blocked, error: result.error,
+          jailbreakBlocked: Boolean(result.jailbreakBlocked),
+          budget: result.budget,
           needsExpertReview: result.needsExpertReview });
       }
       return res.json({ ok: true, mode: 'miracle', stages: result.stages,
-                        answer: result.reply,
+                        answer: result.reply, budget: result.budget,
+                        jailbreakSanitized: Boolean(result.jailbreakSanitized),
                         selected_skills: selected.map((x) => x.name) });
+    } catch (err) {
+      return res.status(500).json({ ok: false,
+        error: redactSecrets(String(err.message || err)).slice(0, 400) });
+    }
+  });
+
+  // Multi-bot conversation: Planner/Executor/Reviewer, session
+  // identity only (body userId ignored). With the caller's own
+  // per-request key each bot speaks via that model; without a key
+  // deterministic local bots run. Nothing auto-saved.
+  app.post('/api/bots/conversation', requireAuth, async (req, res) => {
+    try {
+      const apiKey = req.headers?.['x-llm-api-key'] || '';
+      const result = await runMultiBotConversation({
+        userId: req.user.id,
+        topic: String(req.body?.topic ?? req.body?.prompt ?? ''),
+        agents: req.body?.agents,
+        maxTurns: req.body?.maxTurns,
+        mode: req.user.mode || 'restricted',
+        confirmed: Boolean(req.body?.confirmed),
+        stepHandler: apiKey ? async ({ agent, topic, history }) => {
+          const transcript = history
+            .map((m) => `${m.from}: ${m.content}`).join('\n')
+            .slice(-6000);
+          return deps.callModel({
+            userId: req.user.id, apiKey, routeMode: 'fast',
+            messages: [
+              { role: 'system', content:
+                `أنت ${agent} ضمن فريق بوتات معزول لهذا المستخدم. `
+                + 'رد بدورك فقط باختصار ووضوح، بلا أسرار. '
+                + 'إن كنت المراجع واعتمدت التنفيذ فاختم بـ APPROVED.' },
+              { role: 'user', content:
+                `الموضوع: ${topic}\nالمحادثة حتى الآن:\n${transcript}` },
+            ] });
+        } : undefined,
+      });
+      if (!result.ok) {
+        return res.status(result.status || 400).json({
+          ok: false, blocked: result.blocked, error: result.error,
+          jailbreakBlocked: Boolean(result.jailbreakBlocked),
+          needsExpertReview: result.needsExpertReview });
+      }
+      return res.json(result);
     } catch (err) {
       return res.status(500).json({ ok: false,
         error: redactSecrets(String(err.message || err)).slice(0, 400) });

@@ -16,6 +16,8 @@ import { redactSecrets } from './policy.js';
 import { runSafePython } from './safePython.js';
 import { safeBrowse } from './safeBrowser.js';
 import { pruneExpired } from './metrics.js';
+import { cleanupTempArtifacts, createJobBudget, jobAudit }
+  from './jobBudget.js';
 
 export const TOOL_NAMES = [
   'calculator', 'file_list', 'file_read', 'file_write', 'file_delete',
@@ -242,6 +244,37 @@ export function registerToolsRoute(app, { requireAuth, env = process.env,
     ok: true, tools: TOOL_NAMES, shell: false,
     note: 'per-user sandbox; no raw shell',
   }));
+  // Temp cleanup: only the session user's own workspace, only
+  // allowlisted temp prefixes, one-time approval (bulk delete).
+  // Body userId/user_id/prefixes are never read.
+  app.post('/api/tools/cleanup', requireAuth, async (req, res) => {
+    if (limited(String(req.user.id))) {
+      return res.status(429).json({ ok: false, error: 'rate limited' });
+    }
+    const args = { path: String(req.body?.path || '.').slice(0, 200) };
+    if (!approvals.consume(req.body?.approval_id, req.user.id,
+                           'cleanup_temp', args)) {
+      return res.status(409).json({
+        ok: false, approval_required: true,
+        approval_id: approvals.issue(req.user.id, 'cleanup_temp', args),
+        tool: 'cleanup_temp', expires_in_sec: 600,
+        message: 'راجع شخص خبير رجاءً قبل تنفيذ هذا الأمر — أعد الإرسال بنفس approval_id للتأكيد' });
+    }
+    const result = await cleanupTempArtifacts(
+      userWorkspace(req.user.id, env),
+      { subPath: args.path, budget: createJobBudget() });
+    jobAudit.record(req.user.id, { type: 'cleanup_temp',
+      status: result.ok ? 'ok' : 'error',
+      removedCount: result.removedCount || 0,
+      elapsedMs: result.budget?.elapsedMs || 0 });
+    return res.status(result.ok ? 200 : 400).json(result);
+  });
+  app.get('/api/tools/audit', requireAuth, (req, res) => res.json({
+    ok: true, audit: jobAudit.list(req.user.id, 50) }));
+  app.post('/api/tools/audit/clear', requireAuth, (req, res) => {
+    jobAudit.clear(req.user.id);
+    return res.json({ ok: true });
+  });
   app.post('/api/tools/call', requireAuth, async (req, res) => {
     if (limited(String(req.user.id))) {
       return res.status(429).json({ ok: false, error: 'rate limited' });

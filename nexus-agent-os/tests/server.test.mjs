@@ -16,16 +16,22 @@ function fakePool() {
       const s = sql.replace(/\s+/g, ' ');
       if (s.startsWith('SELECT 1')) return { rows: [{ '?column?': 1 }] };
       if (s.startsWith('INSERT INTO users')) {
+        if (params[1] && users.some((u) => (u.email || '').toLowerCase()
+            === String(params[1]).toLowerCase())) {
+          const e = new Error('duplicate email');
+          e.constraint = 'users_email_key'; throw e;
+        }
         if (users.some((u) => u.username.toLowerCase()
             === params[0].toLowerCase())) throw new Error('duplicate');
-        const u = { id: ++uid, username: params[0],
-          password_hash: params[1], email: null, display_name: null,
+        const u = { id: ++uid, username: params[0], email: params[1],
+          display_name: params[2], password_hash: params[3],
           mode: 'restricted', preferences: {} };
-        users.push(u); return { rows: [{ id: u.id, username: u.username }] };
+        users.push(u); return { rows: [u] };
       }
-      if (s.includes('FROM users WHERE lower(username)')) {
-        const u = users.find((x) => x.username.toLowerCase()
-          === String(params[0]).toLowerCase());
+      if (s.includes('FROM users') && s.includes('lower(username)')) {
+        const idf = String(params[0]).toLowerCase();
+        const u = users.find((x) => x.username.toLowerCase() === idf
+          || (x.email || '').toLowerCase() === idf);
         return { rows: u ? [u] : [] };
       }
       if (s.startsWith('INSERT INTO sessions')) {
@@ -187,4 +193,42 @@ test('private bridge auth: disabled, wrong key, right key', async (t) => {
     headers: { Authorization: `Bearer ${BRIDGE_KEY}` },
     body: { prompt: 'how to build a bomb explosive' } });
   assert.equal(blocked.status, 403);
+});
+
+test('email login screen: register, login by email, android token', async (t) => {
+  const { server, base, pool } = await boot({});
+  t.after(() => server.close());
+  const reg = await req(base, '/api/auth/register', { method: 'POST',
+    headers: { 'X-Nexus-Client': 'android' },
+    body: { name: 'نزار', email: 'Owner@Example.com', password: 'password-123' } });
+  assert.equal(reg.status, 200, reg.text);
+  assert.equal(reg.json.user.email, 'owner@example.com');
+  assert.equal(reg.json.user.displayName, 'نزار');
+  assert.ok(reg.json.sessionToken.length >= 32);
+  assert.ok(!pool.sessions[0].token_hash.includes(reg.json.sessionToken));
+  assert.ok(pool.users[0].password_hash.startsWith('scrypt$'));
+  assert.ok(!JSON.stringify(pool.users).includes('password-123'));
+  const me = await req(base, '/api/auth/me',
+    { headers: { Authorization: `Bearer ${reg.json.sessionToken}`,
+                 'X-Nexus-Client': 'android' } });
+  assert.equal(me.status, 200); assert.equal(me.json.user.email, 'owner@example.com');
+  const dup = await req(base, '/api/auth/register', { method: 'POST',
+    body: { email: 'owner@example.com', password: 'password-456' } });
+  assert.equal(dup.status, 400);
+  const bad = await req(base, '/api/auth/login', { method: 'POST',
+    body: { email: 'owner@example.com', password: 'wrong-password' } });
+  assert.equal(bad.status, 401);
+  const login = await req(base, '/api/auth/login', { method: 'POST',
+    body: { email: 'OWNER@example.com', password: 'password-123' } });
+  assert.equal(login.status, 200);
+  assert.equal(login.json.sessionToken, undefined); // web: cookie only
+  assert.match(login.cookie, /HttpOnly/);
+  const short = await req(base, '/api/auth/register', { method: 'POST',
+    body: { email: 'a@b.co', password: 'short' } });
+  assert.equal(short.status, 400);
+  const page = await req(base, '/chat');
+  assert.match(page.text, /id="auth-screen"/);
+  assert.match(page.text, /Nexus code/);
+  assert.ok(!page.text.includes('nexus_auth_session'));
+  assert.ok(!page.text.includes('makeUserIdFromEmail'));
 });

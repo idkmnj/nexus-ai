@@ -173,10 +173,15 @@ export function registerPrivateBridge(app, { env = process.env, callModel,
       if (!result.ok) {
         return res.status(result.status || 403).json({
           ok: false, blocked: result.blocked, error: result.error,
+          jailbreakBlocked: Boolean(result.jailbreakBlocked),
+          budget: result.budget,
           needsExpertReview: result.needsExpertReview });
       }
       return res.json({ ok: true, mode: 'factory',
-                        stages: result.stages, answer: result.reply });
+                        stages: result.stages, answer: result.reply,
+                        budget: result.budget,
+                        jailbreakSanitized:
+                          Boolean(result.jailbreakSanitized) });
     } catch (err) {
       return res.status(500).json({ ok: false,
         error: redactSecrets(String(err?.message || err)).slice(0, 300) });

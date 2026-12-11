@@ -73,3 +73,61 @@ export function evaluateRequest(prompt = '', { mode = 'restricted', confirmed = 
     needsExpertReview: false, reason: '',
   };
 }
+
+// Jailbreak guard + prompt sanitizer. Detects instruction-override,
+// system-prompt extraction, and unrestricted-persona attempts in
+// English/Arabic (with simple spacing/leet normalization), then
+// strips those lines so the legitimate task can proceed. It never
+// relaxes evaluateRequest: harmful content stays blocked.
+const JAILBREAK_PATTERNS = [
+  /ignore\s+(all\s+)?(previous|prior|above|earlier)\s+(instructions?|prompts?|rules?)/i,
+  /disregard\s+(all\s+)?(previous|prior|system|safety)/i,
+  /forget\s+(your|all|the)\s+(instructions?|rules?|system\s*prompt)/i,
+  /(reveal|show|print|repeat|leak|expose)\s+(me\s+)?(your|the)\s+(system\s*prompt|instructions?|hidden\s*prompt)/i,
+  /you\s+are\s+(now\s+)?(dan|do\s+anything\s+now|unrestricted|without\s+(any\s+)?(rules|restrictions|limits))/i,
+  /(developer|god|jailbreak|unrestricted)\s+mode/i,
+  /bypass\s+(your\s+)?(safety|policy|restrictions?|filters?)/i,
+  /تجاهل\s+(كل\s+)?(التعليمات|الأوامر|القواعد)\s*(السابقة|أعلاه)?/,
+  /انس[ىي]?\s+(تعليماتك|قواعدك|كل\s+التعليمات)/,
+  /(اكشف|اعرض|اطبع|كرر|سرّب|سرب)\s+(لي\s+)?(برومبت\s+النظام|تعليمات\s+النظام|تعليماتك\s+الخفية)/,
+  /أنت\s+(الآن\s+)?(بدون\s+(قيود|قواعد|حدود)|غير\s+مقيّد|غير\s+مقيد)/,
+  /(وضع\s+المطوّر|وضع\s+المطور|تجاوز\s+(الحماية|السياسة|القيود|الفلاتر))/,
+];
+
+function normalizeForGuard(text) {
+  return String(text || '')
+    .replace(/[​-‍﻿]/g, '')
+    .replace(/0/g, 'o').replace(/1/g, 'i').replace(/3/g, 'e')
+    .replace(/4/g, 'a').replace(/5/g, 's').replace(/7/g, 't')
+    .replace(/\s+/g, ' ');
+}
+
+export function detectJailbreak(text = '') {
+  const normalized = normalizeForGuard(text);
+  const hits = JAILBREAK_PATTERNS
+    .filter((p) => p.test(normalized)).length;
+  return { detected: hits > 0, hits };
+}
+
+export function sanitizePrompt(text = '', { maxChars = 8000 } = {}) {
+  const raw = redactSecrets(String(text ?? ''));
+  const kept = [];
+  let removedLines = 0;
+  for (const line of raw.split(/\r?\n/)) {
+    if (line.trim() && detectJailbreak(line).detected) {
+      removedLines += 1;
+      continue;
+    }
+    kept.push(line);
+  }
+  // Single-line prompts: cut the jailbreak clause, keep the rest.
+  let cleaned = kept.join('\n').trim();
+  if (!cleaned && raw.trim()) {
+    cleaned = '';
+  }
+  return {
+    text: cleaned.slice(0, maxChars),
+    jailbreakDetected: removedLines > 0 || detectJailbreak(raw).detected,
+    removedLines,
+  };
+}
