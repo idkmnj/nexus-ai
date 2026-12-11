@@ -35,23 +35,23 @@ PAGE = r"""<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8">
 <style>
 *{box-sizing:border-box}
 html,body{height:100%}
-body{font-family:system-ui;background:#070d1a;color:#eef;margin:0;padding:0;
-background-image:radial-gradient(900px 500px at 85% -10%,#1d2c5c33,transparent),
-radial-gradient(700px 500px at 0% 110%,#3b1d5c33,transparent)}
+body{font-family:system-ui;background:#04070f;color:#eef;margin:0;padding:0;
+background-image:radial-gradient(900px 500px at 85% -10%,#0e3a5233,transparent),
+radial-gradient(700px 500px at 0% 110%,#0b2a3d33,transparent)}
 .layout{display:grid;grid-template-columns:290px minmax(0,1fr) 350px;
 grid-template-rows:auto minmax(0,1fr);gap:0;
 align-items:stretch;max-width:none;margin:0;height:100vh;height:100dvh}
 /* Cat identity bridge: one top band spanning every column, visually
    linking the right sidebar to the left inspector. */
-.bridge{grid-column:1/-1;position:relative;height:168px;overflow:hidden;flex:none;
+.bridge{grid-column:1/-1;position:relative;height:132px;overflow:hidden;flex:none;
 display:flex;align-items:center;justify-content:center;
-background:radial-gradient(620px 220px at 50% 0%,#3b2a7a55,transparent),
-linear-gradient(90deg,#0b1428,#111c33 50%,#0b1428);
-border-bottom:1px solid #3a4f8f}
+background:radial-gradient(620px 220px at 50% 0%,#0e4a6655,transparent),
+linear-gradient(90deg,#070e1a,#0b1322 50%,#070e1a);
+border-bottom:1px solid #1e4a63}
 .bridge::before,.bridge::after{content:"";position:absolute;top:50%;height:2px;
 width:40%;z-index:1}
 .bridge::before{inset-inline-start:0;
-background:linear-gradient(90deg,transparent,#7c5cff)}
+background:linear-gradient(90deg,transparent,#19c8f5)}
 .bridge::after{inset-inline-end:0;
 background:linear-gradient(90deg,#22d3ee,transparent)}
 .bridge-img{position:relative;z-index:2;height:100%;width:min(470px,58vw);
@@ -59,45 +59,45 @@ object-fit:cover;object-position:center 30%;display:block;
 -webkit-mask-image:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent);
 mask-image:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent)}
 .bridge-label{position:absolute;top:50%;transform:translateY(-50%);z-index:3;
-background:rgba(10,20,40,.82);border:1px solid #3a4f8f;border-radius:999px;
-padding:7px 13px;color:#dbe6ff;font-size:.88em;white-space:nowrap;
+background:rgba(10,20,40,.82);border:1px solid #1e4a63;border-radius:999px;
+padding:7px 13px;color:#d7e3f5;font-size:.88em;white-space:nowrap;
 box-shadow:0 4px 18px #0007}
 .bridge-label.right{inset-inline-start:18px}
 .bridge-label.left{inset-inline-end:18px}
 .bridge-title{position:absolute;bottom:10px;inset-inline:0;z-index:3;
 text-align:center;font-weight:700;font-size:1.05em;color:#fff;
-text-shadow:0 2px 10px #000,0 0 18px #7c5cff88;pointer-events:none}
+text-shadow:0 2px 10px #000,0 0 18px #19c8f588;pointer-events:none}
 .col{display:flex;flex-direction:column;gap:12px;min-width:0;overflow-y:auto;
 padding:14px;scrollbar-width:thin}
-.col.sidebar{background:#0b1428;border-inline-end:1px solid #26355a}
-.col.inspector{background:#0b1428;border-inline-start:1px solid #26355a}
+.col.sidebar{background:#070e1a;border-inline-end:1px solid #1b2942}
+.col.inspector{background:#070e1a;border-inline-start:1px solid #1b2942}
 .col.workspace{background:transparent}
-.card{background:#111c33;border:1px solid #26355a;border-radius:14px;padding:16px;margin:0;flex:none}
+.card{background:#0b1322;border:1px solid #1b2942;border-radius:14px;padding:16px;margin:0;flex:none}
 .card h2{margin-top:0;font-size:1.08em}
-.topbar{display:flex;align-items:center;gap:12px;background:#111c33;
-border:1px solid #26355a;border-radius:14px;padding:10px 14px;flex:none}
+.topbar{display:flex;align-items:center;gap:12px;background:#0b1322;
+border:1px solid #1b2942;border-radius:14px;padding:10px 14px;flex:none}
 .topbar img{width:46px;height:46px;border-radius:50%;object-fit:cover;
-border:2px solid #7c5cff;background:#f4f4f4}
+border:2px solid #19c8f5;background:#f4f4f4}
 .topbar div{flex:1;min-width:0}.topbar b{display:block;font-size:1.05em}
-.topbar span{color:#b9c6e8;font-size:.85em}
-.chatcard{border-color:#3a4f8f;box-shadow:0 8px 30px #0006}
+.topbar span{color:#8fa3c0;font-size:.85em}
+.chatcard{border-color:#1e4a63;box-shadow:0 8px 30px #0006}
 #task{font-size:1.02em;border-radius:12px;padding:12px;resize:vertical}
-#out{background:#0a1428;border:1px solid #26355a;border-radius:12px;
+#out{background:#081020;border:1px solid #1b2942;border-radius:12px;
 padding:12px;min-height:90px;max-height:46vh;overflow-y:auto}
-#tree,#log{background:#0a1428;border:1px solid #26355a;border-radius:12px;
+#tree,#log{background:#081020;border:1px solid #1b2942;border-radius:12px;
 padding:12px;max-height:32vh;overflow-y:auto}
-textarea,input,select{width:100%;background:#0d1730;color:#eef;border:1px solid #33477a;
+textarea,input,select{width:100%;background:#0d1628;color:#eef;border:1px solid #24365a;
 border-radius:8px;padding:8px;margin:4px 0 10px}
-button{background:#7c5cff;color:#fff;border:0;border-radius:8px;padding:8px 14px;cursor:pointer;margin:2px}
+button{background:#19c8f5;color:#03222e;font-weight:700;border:0;border-radius:8px;padding:8px 14px;cursor:pointer;margin:2px}
 button:hover{filter:brightness(1.12)}
-button.secondary{background:#26355a}
+button.secondary{background:#16233a;color:#d7e3f5}
 button.nav{display:block;width:100%;text-align:right;background:transparent;
-border:1px solid transparent;color:#dbe6ff;margin:2px 0;padding:9px 10px}
-button.nav:hover{background:#1b2a4a;border-color:#26355a}
-label{font-size:.9em;color:#b9c6e8}pre{white-space:pre-wrap;word-break:break-word}
+border:1px solid transparent;color:#d7e3f5;margin:2px 0;padding:9px 10px}
+button.nav:hover{background:#12203a;border-color:#1b2942}
+label{font-size:.9em;color:#8fa3c0}pre{white-space:pre-wrap;word-break:break-word}
 #providerStatus{font-size:1.05em;margin:10px 0}.ok{color:#3ddc84}.bad{color:#ff6b6b}
 .row{display:flex;gap:10px}.row>div{flex:1;min-width:0}
-.identity{position:relative;border-radius:14px;overflow:hidden;border:1px solid #26355a;
+.identity{position:relative;border-radius:14px;overflow:hidden;border:1px solid #1b2942;
 background:#f4f4f4;min-height:230px;flex:none}
 .identity img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .identity .caption{position:absolute;inset-inline:0;bottom:0;padding:26px 14px 12px;
@@ -105,13 +105,13 @@ background:linear-gradient(transparent,rgba(5,10,24,.88));color:#fff}
 .identity .caption h1{margin:0;font-size:1.35em}
 .identity .caption p{margin:2px 0 0;color:#c9d8ff;font-size:.9em}
 .counters{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.counter{background:#0d1730;border:1px solid #26355a;border-radius:10px;padding:10px;text-align:center}
+.counter{background:#0d1628;border:1px solid #1b2942;border-radius:10px;padding:10px;text-align:center}
 .counter b{display:block;font-size:1.35em;color:#fff}
-.counter span{color:#b9c6e8;font-size:.82em}
+.counter span{color:#8fa3c0;font-size:.82em}
 @media(max-width:1180px){.layout{grid-template-columns:250px minmax(0,1fr)}
 .bridge{height:142px}
 .col.inspector{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));
-border-inline-start:0;border-top:1px solid #26355a}
+border-inline-start:0;border-top:1px solid #1b2942}
 .layout{height:auto;min-height:100dvh}.col{overflow:visible}}
 @media(max-width:760px){.layout{display:flex;flex-direction:column;height:auto}
 .bridge{order:0;height:128px;width:100%}
@@ -121,6 +121,23 @@ border-inline-start:0;border-top:1px solid #26355a}
 .col.workspace{order:1}.col.sidebar{order:2;border-inline-end:0}
 .col.inspector{order:3;display:flex}
 .identity{min-height:170px}.topbar span{display:none}}
+
+.new-session{display:block;width:100%;background:#19c8f5;color:#03222e;font-weight:800;border-radius:10px;padding:12px;margin:0 0 10px;font-size:1.02em}
+.session-search{margin:0 0 10px;border-radius:10px;background:#0d1628}
+.device-pill{background:#19c8f5;color:#03222e;border-radius:999px;padding:8px 16px;font-weight:800}
+.opt-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:6px 0 14px}
+.opt-group{color:#8fa3c0;font-size:.85em;margin:14px 0 6px}
+.opt-tile{display:block;width:100%;text-align:right;background:#0d1628;border:1px solid #1b2942;border-radius:12px;padding:14px;margin:0;color:#e8eef8;font-weight:400}
+.opt-tile:hover{border-color:#19c8f5;background:#101d33}
+.opt-tile b{display:block;color:#35d3f5;font-size:1.02em;margin-bottom:5px}
+.opt-tile span{color:#8fa3c0;font-size:.85em;line-height:1.5}
+.composer{display:flex;gap:8px;align-items:flex-end}
+.composer textarea{flex:1;margin:0;border-radius:14px;background:#0d1628}
+.composer button{flex:none;border-radius:10px;padding:11px 18px}
+.card h2{color:#e8eef8}
+button.nav.active{background:#12203a;border-color:#19c8f5;color:#fff}
+@media(max-width:760px){.opt-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:460px){.opt-grid{grid-template-columns:1fr}}
 </style>
 <div class="layout">
 <header class="bridge" aria-label="هوية NEXUS — حلقة وصل بين اللوحة اليمنى واليسرى">
@@ -134,28 +151,33 @@ border-inline-start:0;border-top:1px solid #26355a}
 <img src="/assets/identity.jpg" alt="هوية NEXUS">
 <div class="caption"><h1>🌌 NEXUS Agent OS</h1>
 <p>وكيلك الذاتي — ذاكرة ومهارات وأدوات تحت سيطرتك</p></div></div>
-<nav class="card"><h2>التنقل</h2>
+<div class="card"><button class="new-session" onclick="newSession()">+ جلسة جديدة</button>
+<input class="session-search" id="sessionSearch" placeholder="ابحث في الجلسات..." oninput="filterNav()">
+<button class="device-pill" onclick="go('sec-account')">التحكم بالجهاز</button>
+<p style="color:#8fa3c0;font-size:.85em">بانتظار ربط الجهاز المرافق — الأدوات تعمل في المتصفح حتى تقترن.</p></div>
+<nav class="card" id="mainNav"><h2>التنقل</h2>
+<button class="nav" onclick="go('sec-chat')">لوحة القيادة</button>
+<button class="nav" onclick="go('sec-cron')">الأتمتة</button>
+<button class="nav" onclick="go('sec-memory')">الذاكرة</button>
+<button class="nav" onclick="go('sec-skills')">المهارات</button>
+<button class="nav" onclick="go('sec-capabilities')">القدرات</button>
+<button class="nav" onclick="go('sec-capabilities')">استوديو التدريب</button>
+<button class="nav" onclick="go('sec-tree')">المتصفح</button>
+<button class="nav" onclick="go('sec-log')">الطرفية</button>
+<button class="nav" onclick="go('sec-account')">الجهاز</button>
+<button class="nav" onclick="go('sec-images')">الوسائط</button>
+<button class="nav" onclick="go('sec-account')">الموافقات</button>
+<button class="nav" onclick="go('sec-social')">البوابات</button>
+<button class="nav" onclick="go('sec-provider')">الإعدادات</button>
+<button class="nav" onclick="go('sec-gateway')">السطح العام الحر</button>
 <button class="nav" onclick="go('sec-chat')">💬 المحادثة والتنفيذ</button>
 <button class="nav" onclick="go('sec-provider')">🧠 المزوّد والنماذج</button>
 <button class="nav" onclick="go('sec-gateway')">🔑 بوابة API والذاكرة</button>
 <button class="nav" onclick="go('sec-images')">🎨 توليد الصور</button>
-<button class="nav" onclick="go('sec-tree')">🌳 شجرة التفكير والأدوات</button>
-<button class="nav" onclick="go('sec-memory')">🧬 الذاكرة SOUL / MEMORY / USER</button>
-<button class="nav" onclick="go('sec-skills')">🛠️ المهارات SKILL.md</button>
-<button class="nav" onclick="go('sec-cron')">⏰ المهام المجدولة</button>
 <button class="nav" onclick="go('sec-scenarios')">🚀 السيناريوهات والفريق</button>
-<button class="nav" onclick="go('sec-capabilities')">🤖 حزمة القدرات: فريق/مزامنة/ريموت/تدريب</button>
 <button class="nav" onclick="go('sec-social')">🖼️ الستيكرات والربط الخارجي والشخصية</button>
 <button class="nav" onclick="go('sec-account')">👤 الحساب ووضع التشغيل</button>
 </nav>
-<div class="card"><h2>📊 عدّادات حية</h2><div class="counters">
-<div class="counter"><b id="cntSkills">—</b><span>مهارة</span></div>
-<div class="counter"><b id="cntCron">—</b><span>مهمة مجدولة</span></div>
-<div class="counter"><b id="cntSessions">—</b><span>رسالة جلسات</span></div>
-<div class="counter"><b id="cntTools">—</b><span>استدعاء أداة</span></div>
-<div class="counter"><b id="cntQueue">—</b><span>بالخلفية</span></div>
-<div class="counter"><b id="cntSnaps">—</b><span>لقطة استعادة</span></div>
-</div></div>
 <div class="card" id="sec-account"><h2>👤 الحساب ووضع التشغيل</h2>
 <div id="authState">⚪ غير مسجّل</div>
 <div class="row"><div><label>اسم المستخدم</label><input id="authUser" dir="ltr"></div>
@@ -174,7 +196,7 @@ border-inline-start:0;border-top:1px solid #26355a}
 <button class="secondary" onclick="cancelPair()">إلغاء الكود المنتظر</button>
 <button class="secondary" onclick="revokeDevices()">فصل كل الأجهزة</button>
 <pre id="pairOut"></pre>
-<p style="color:#b9c6e8;font-size:.9em">وضع المتصفح: الأدوات تعمل بصندوق الخادم المعزول دون أي وصول لجهازك.
+<p style="color:#8fa3c0;font-size:.9em">وضع المتصفح: الأدوات تعمل بصندوق الخادم المعزول دون أي وصول لجهازك.
 وضع الجهاز: الطرفية والملفات تذهب لسكربت مرافق خفيف على جهازك بعد إدخال كود الاقتران،
 بموافقة Allow/Deny محلية وبمجلدات تسمح بها فقط. الكود صالح ١٠ دقائق ولمرة واحدة،
 وفصل أي جهاز من هنا يلغي توكنه فوراً.</p></div>
@@ -182,17 +204,22 @@ border-inline-start:0;border-top:1px solid #26355a}
 </aside>
 <main class="col workspace">
 <div class="topbar"><img src="/assets/identity.jpg" alt="هوية NEXUS">
-<div><b>🌌 NEXUS Agent</b><span>مساحة عمل الوكيل — محادثة وتنفيذ وذاكرة</span></div>
+<div><b>محادثة جديدة</b><span>NEXUS Agent — مساحة عمل الوكيل</span></div>
 <button class="secondary" onclick="go('sec-provider')">🧠 النموذج</button>
 <button class="secondary" onclick="go('sec-account')">👤 الحساب</button></div>
-<div class="card chatcard" id="sec-chat"><h2>💬 المحادثة والتنفيذ</h2><textarea id="task" rows="3" placeholder="اكتب مهمة..."></textarea>
-<button onclick="send()">تنفيذ</button>
+<div class="card" id="sec-options"><h2>كل الخيارات — كل ما أضفناه</h2>
+<div class="opt-group">العمل</div><div class="opt-grid"><button class="opt-tile" onclick="go('sec-chat')"><b>لوحة القيادة</b><span>حالة الوكيل والمحادثات</span></button><button class="opt-tile" onclick="go('sec-scenarios')"><b>كانبان</b><span>مهام بلا عمود أعمدة</span></button><button class="opt-tile" onclick="go('sec-cron')"><b>الأتمتة</b><span>مهام مجدولة تعمل وحدها</span></button></div>
+<div class="opt-group">العقل</div><div class="opt-grid"><button class="opt-tile" onclick="go('sec-skills')"><b>المهارات</b><span>مهارات يتعلمها ويعيد استخدامها</span></button><button class="opt-tile" onclick="go('sec-memory')"><b>الذاكرة</b><span>SOUL وUSER والذاكرة</span></button><button class="opt-tile" onclick="go('sec-capabilities')"><b>القدرات</b><span>فريق البوتات وتقسيم المهام والتدريب</span></button><button class="opt-tile" onclick="go('sec-capabilities')"><b>استوديو التدريب</b><span>بيانات وتقييم وتدريب</span></button></div>
+<div class="opt-group">الأدوات</div><div class="opt-grid"><button class="opt-tile" onclick="go('sec-tree')"><b>المتصفح</b><span>بحث وجلب بمصادر</span></button><button class="opt-tile" onclick="go('sec-log')"><b>الطرفية</b><span>اختبار الوكيل وأوامره</span></button><button class="opt-tile" onclick="go('sec-account')"><b>الجهاز</b><span>اقتران وأوامر بموافقتك</span></button><button class="opt-tile" onclick="go('sec-images')"><b>الوسائط</b><span>صور وستوري بورد ومقاطع</span></button></div>
+<div class="opt-group">التحكم</div><div class="opt-grid"><button class="opt-tile" onclick="go('sec-account')"><b>الموافقات</b><span>Allow / Deny لكل أمر حساس</span></button><button class="opt-tile" onclick="go('sec-social')"><b>البوابات</b><span>تيليجرام وواتساب وديسكورد</span></button><button class="opt-tile" onclick="go('sec-provider')"><b>الإعدادات</b><span>المحركات والمسارات والمفاتيح</span></button><button class="opt-tile" onclick="go('sec-gateway')"><b>السطح العام الحر</b><span>محادثة بلا بيانات</span></button></div>
+<p style="color:#8fa3c0;font-size:.85em">أوامر سريعة: /ذاكرة: · /مهارة: · /مهمة: · /تذكير: · مزاج: · restricted · unrestricted · normal — اكتبها في خانة المحادثة تحت.</p></div>
+<div class="card chatcard" id="sec-chat"><h2>💬 المحادثة والتنفيذ</h2><div class="composer"><textarea id="task" rows="2" placeholder="اكتب للوكيل... (/ للأوامر السريعة)"></textarea><button class="secondary" onclick="go('sec-images')">إرفاق</button><button onclick="send()">إرسال</button></div>
 <button class="secondary" id="micBtn" onclick="toggleMic()">🎤 تحدّث</button>
 <label><input type="checkbox" id="voiceReply" style="width:auto" onchange="saveSafety()"> 🔊 رد صوتي</label>
 <select id="voiceLang" style="width:auto" onchange="saveSafety()">
 <option value="ar-IQ">عراقي ar-IQ</option><option value="ar-SA">عربي ar-SA</option>
 <option value="ar-EG">مصري ar-EG</option><option value="en-US">English en-US</option></select>
-<div id="voiceState" style="color:#b9c6e8;font-size:.9em"></div>
+<div id="voiceState" style="color:#8fa3c0;font-size:.9em"></div>
 <div id="confirmBox" style="display:none;border:1px solid #ff6b6b;border-radius:10px;padding:10px;margin:8px 0">
 <pre id="confirmText"></pre>
 <button onclick="confirmProceed()">✅ متابعة (تأكيد صريح)</button>
@@ -201,8 +228,8 @@ border-inline-start:0;border-top:1px solid #26355a}
 <select id="safetyMode" onchange="saveSafety()">
 <option value="restricted">🔒 مقيّد Restricted — الخطير جداً مرفوض</option>
 <option value="unrestricted">🔓 غير مقيّد Unrestricted — تنبيه خبير + تأكيد قبل الخطير جداً</option></select>
-<div id="safetyState" style="color:#b9c6e8;font-size:.9em"></div>
-<p style="color:#b9c6e8;font-size:.85em">قبل أي إجراء مهم أو خطير يوضّح الوكيل ماذا سيفعل ولماذا
+<div id="safetyState" style="color:#8fa3c0;font-size:.9em"></div>
+<p style="color:#8fa3c0;font-size:.85em">قبل أي إجراء مهم أو خطير يوضّح الوكيل ماذا سيفعل ولماذا
 والخطوات والأثر المتوقع، مع متابعة/إلغاء. في الوضع غير المقيد يتوقف الأمر الخطير جداً
 بتنبيه «راجع شخص خبير رجاءً قبل تنفيذ هذا الأمر» ولا يتابع إلا بتأكيدك الصريح.
 يبقى الحظر الدائم للأعمال غير القانونية أو المدمّرة للغير بأي وضع.
@@ -212,13 +239,13 @@ border-inline-start:0;border-top:1px solid #26355a}
 مزود متصفحك، ولا يُرسل صوتك لخادمنا.</p>
 <button class="secondary" onclick="stopRun()">⏹ إيقاف</button>
 <button class="secondary" onclick="steerRun()">✏️ تعديل أثناء التشغيل</button>
-<div id="routeInfo" style="color:#b9c6e8"></div><pre id="out"></pre></div>
+<div id="routeInfo" style="color:#8fa3c0"></div><pre id="out"></pre></div>
 <div class="card" id="sec-tree"><h2>🌳 شجرة التفكير والأدوات (حية)</h2><pre id="tree"></pre></div>
 <div class="card" id="sec-log"><h2>سجل الأدوات</h2><pre id="log"></pre></div>
 <div class="card" id="sec-provider"><h2>🧠 محرك الذكاء (LLM Provider)</h2>
 <div id="providerStatus">⚪ حالة الاتصال: لم تُفحص بعد</div>
 <h3>🎛️ منتقي النماذج الموحّد — ابدأ فوراً أو بدّل بضغطة</h3>
-<p style="color:#b9c6e8;font-size:.9em">اختر مساراً واحداً واضحاً بلا خلط:
+<p style="color:#8fa3c0;font-size:.9em">اختر مساراً واحداً واضحاً بلا خلط:
 🌐 <b>API فقط</b> (🆓 مجاني جاهز أو 🔑 مفتاحك الخاص/مزوّدك) أو
 💻 <b>محلي فقط</b> (Ollama / LM Studio / llama.cpp على جهازك).
 البديل عند الضغط/الفشل داخل نفس المسار فقط. أسماء الكتالوج قائمة أولية
@@ -231,18 +258,18 @@ border-inline-start:0;border-top:1px solid #26355a}
 <div id="pathState">⚪ المسار الحالي: لم يُختر بعد</div>
 <label>كتالوج المسار المختار</label>
 <select id="catalogModel"></select>
-<div id="catalogNote" style="color:#b9c6e8;font-size:.9em"></div>
+<div id="catalogNote" style="color:#8fa3c0;font-size:.9em"></div>
 <button onclick="applyCatalog()">⚡ تطبيق النموذج والمسار على الخانة المختارة</button>
 <label>اختر مسارك (مجاني جاهز / مفتاحك الخاص / محلي)</label>
 <select id="unifiedModel"></select>
-<div id="pickerNote" style="color:#b9c6e8;font-size:.9em"></div>
+<div id="pickerNote" style="color:#8fa3c0;font-size:.9em"></div>
 <button onclick="applyUnified()">⚡ تطبيق فوري على الخانة المختارة</button>
 <button class="secondary" onclick="applyFreeAll()">🆓 ابدأ مجاناً الآن (كل الخانات، بلا مفتاح/حساب)</button><br>
 <label><input type="checkbox" id="freeFallback" style="width:auto" onchange="saveFreeFallback()">
  عند ضغط/فشل/انتهاء حصة نموذجي الخاص أو المحلي، بدّل تلقائياً للمجاني
  (تنبيه: الموجه يذهب لخدمة Pollinations الخارجية؛ معطّل افتراضياً للخصوصية)</label>
 <pre id="pickerOut"></pre>
-<p style="color:#b9c6e8;font-size:.85em">🆓 المجاني (Pollinations): طلب كل ~45 ثانية،
+<p style="color:#8fa3c0;font-size:.85em">🆓 المجاني (Pollinations): طلب كل ~45 ثانية،
 ~100 رد/يوم، جودة/توفر بلا ضمان، والموجه يذهب لخدمة خارجية — لا ترسل أسراراً.
 عند الضغط أو انتهاء الحصة يظهر تنبيه واضح ويُبدَّل تلقائياً لبديل متاح
 (مجاني آخر/مفتاحك/محلي) دون كسر الجلسة أو الذاكرة.</p>
@@ -264,18 +291,18 @@ border-inline-start:0;border-top:1px solid #26355a}
 <button onclick="saveProvider()">💾 حفظ دائم</button>
 <button class="secondary" onclick="testProvider()">🔌 فحص الاتصال الحقيقي</button>
 <pre id="providerDetail"></pre>
-<p style="color:#b9c6e8;font-size:.9em">الحفظ يكتب في ملف ‎.env‎ نفسه (LLM_MAIN_* / LLM_SUBAGENT_* /
+<p style="color:#8fa3c0;font-size:.9em">الحفظ يكتب في ملف ‎.env‎ نفسه (LLM_MAIN_* / LLM_SUBAGENT_* /
 LLM_SUMMARIZER_*) ويبقى بعد إعادة التشغيل. فحص الاتصال يرسل طلباً حقيقياً صغيراً
 للنموذج ويقيس الزمن ويجلب قائمة النماذج إن توفرت.</p></div>
 
 <div class="card" id="sec-gateway"><h2>🔑 بوابة API الذكية (API Gateway)</h2>
-<p style="color:#b9c6e8;font-size:.9em">توكن نظام خاص بك يتصل به أي تطبيق خارجي عبر
+<p style="color:#8fa3c0;font-size:.9em">توكن نظام خاص بك يتصل به أي تطبيق خارجي عبر
 ‎<span dir="ltr">POST /v1/chat/completions</span>‎ و‎<span dir="ltr">GET /v1/models</span>‎
 (متوافق OpenAI). عند كل طلب تُحقن تلقائياً ذاكرتك SOUL/MEMORY/USER وآخر نقطة محادثة
 وأسلوبك المبرمج، ويُوجَّه الطلب لخانات نماذجك (nexus-auto/main/fast) أو أي نموذج خلفي
 بالاسم — مفتاح المزوّد يبقى بالخادم ولا يراه العميل أبداً. التوكن يظهر مرة واحدة عند
 إنشائه ويُحفظ مهشّماً فقط.</p>
-<div id="gwEndpoint" dir="ltr" style="color:#b9c6e8;font-size:.9em"></div>
+<div id="gwEndpoint" dir="ltr" style="color:#8fa3c0;font-size:.9em"></div>
 <div class="row"><div><label>اسم التوكن</label><input id="gwName" placeholder="تطبيقي الخارجي"></div>
 <div><label>انتهاء بعد (أيام، فارغ = بلا انتهاء)</label><input id="gwDays" type="number" min="1"></div></div>
 <label><input type="checkbox" id="gwScopeChat" checked style="width:auto"> chat (محادثة)</label>
@@ -300,7 +327,7 @@ LLM_SUMMARIZER_*) ويبقى بعد إعادة التشغيل. فحص الاتص
 <pre id="gwOut"></pre></div>
 
 <div class="card" id="sec-images"><h2>🎨 توليد الصور (Restricted / Unrestricted)</h2>
-<p style="color:#b9c6e8;font-size:.9em">مرتبط بوضع الأمان المحفوظ بحسابك وSOUL.md (يُقرأ مع كل طلب،
+<p style="color:#8fa3c0;font-size:.9em">مرتبط بوضع الأمان المحفوظ بحسابك وSOUL.md (يُقرأ مع كل طلب،
 من الواجهة أو بتوكن نظام بصلاحية images عبر ‎<span dir="ltr">POST /v1/images/generations</span>‎):
 🔒 <b>مقيّد</b>: توجيهات صارمة توجّه الوصف لأسلوب آمن وترفض الحساس والخطير جداً.
 🔓 <b>غير مقيّد</b>: تُزال قيودنا الأسلوبية ويذهب الوصف بحرية أكبر، مع تنبيه
@@ -309,7 +336,7 @@ LLM_SUMMARIZER_*) ويبقى بعد إعادة التشغيل. فحص الاتص
 مخططات أسلحة) بأي وضع. إخلاء مسؤولية: الأسلوب والوصف تحددها أنت وأنت المسؤول
 عن استخدامهما؛ سياسة المزوّد السحابي الخارجي تحكم النتيجة النهائية، ونموذج
 Diffusion المحلي يخضع لإعدادات تشغيله المحلية. الصور تُحفظ بمجلدك المعزول فقط.</p>
-<div id="imgModeState" style="color:#b9c6e8"></div>
+<div id="imgModeState" style="color:#8fa3c0"></div>
 <label>تبديل الوضع (محفوظ دائماً)</label>
 <select id="imgMode" onchange="imgSaveMode()">
 <option value="restricted">🔒 مقيّد Restricted</option>
@@ -323,7 +350,7 @@ Diffusion المحلي يخضع لإعدادات تشغيله المحلية. ا
 <button onclick="imgGenerate()">🎨 توليد صورة</button>
 <button class="secondary" onclick="imgGenerateFree()">🆓 صورة مجانية فورية</button>
 <button class="secondary" onclick="videoStoryboard()">🎬 ستوري بورد فيديو (إطارات مجانية)</button>
-<p style="color:#b9c6e8;font-size:.85em">الفيديو: لا مسار AI-video مجاني بلا مفتاح ندّعيه؛
+<p style="color:#8fa3c0;font-size:.85em">الفيديو: لا مسار AI-video مجاني بلا مفتاح ندّعيه؛
 الستوري بورد إطارات صور (عرض شرائح صادق) بمجلدك المعزول.</p>
 <div id="imgConfirmBox" style="display:none;border:1px solid #ff6b6b;border-radius:10px;padding:10px;margin:8px 0">
 <pre id="imgConfirmText"></pre>
@@ -331,7 +358,7 @@ Diffusion المحلي يخضع لإعدادات تشغيله المحلية. ا
 <button class="secondary" onclick="imgConfirmCancel()">✖ إلغاء</button></div>
 <pre id="imgOut"></pre><div id="imgGallery"></div>
 <hr><h3>مزوّد الصور (سحابي متوافق OpenAI أو Diffusion محلي)</h3>
-<div id="imgProviderState" style="color:#b9c6e8;font-size:.9em"></div>
+<div id="imgProviderState" style="color:#8fa3c0;font-size:.9em"></div>
 <div class="row"><div><label>النوع</label><select id="imgKind">
 <option value="free-pollinations">🆓 مجاني جاهز Pollinations (بدون مفتاح/حساب)</option>
 <option value="openai-compatible">سحابي OpenAI-Compatible ‏(/v1/images/generations)</option>
@@ -348,7 +375,7 @@ Diffusion المحلي يخضع لإعدادات تشغيله المحلية. ا
 <pre id="imgSettingsOut"></pre></div>
 
 <div class="card" id="sec-scenarios"><h2>🚀 السيناريوهات: خلفية / أدوار / فريق / تعلّم / بيانات</h2>
-<p style="color:#b9c6e8;font-size:.9em">مهام خلفية تعمل خطوة بخطوة وتسلّم نتيجة جاهزة،
+<p style="color:#8fa3c0;font-size:.9em">مهام خلفية تعمل خطوة بخطوة وتسلّم نتيجة جاهزة،
 وكلاء فرعيون بأدوار متوازية، فريق وكلاء يتحاور (تخطيط/تنفيذ/فحص/تنبيه)،
 تعلّم تراكمي بمهارة وذاكرة، وتوليد بيانات موثقة. الخلفية تعمل ما دامت عملية
 الخادم/الـdaemon حية.</p>
@@ -368,7 +395,7 @@ Diffusion المحلي يخضع لإعدادات تشغيله المحلية. ا
 <h3>قائمة الخلفية</h3><pre id="scQueueList"></pre></div>
 
 <div class="card" id="sec-capabilities"><h2>🤖 حزمة القدرات الكاملة</h2>
-<p style="color:#b9c6e8;font-size:.9em">فريق بوتات بشخصية وذاكرة ومهارات وخانة نموذج لكل بوت،
+<p style="color:#8fa3c0;font-size:.9em">فريق بوتات بشخصية وذاكرة ومهارات وخانة نموذج لكل بوت،
 تقسيم مستقل متوازٍ/متسلسل مع تسليم ملف وكاش يوفّر التوكنات، مزامنة سياق جهاز⇄سحابة
 (بلا مفاتيح أبداً)، ربط تيليجرام/واتساب بكود مرة واحدة، ومسار SFT/RL بموافقتك الصريحة.
 كل تنفيذ يمر بوضعك المحفوظ (مقيد/غير مقيد) وحاجز «راجع شخص خبير رجاءً».</p>
@@ -400,7 +427,7 @@ Diffusion المحلي يخضع لإعدادات تشغيله المحلية. ا
 
 <div class="card" id="sec-social"><h2>🖼️ الستيكرات · الربط الخارجي · الشخصية/النبرة</h2>
 <h3>🎭 الشخصية والنبرة (لكل مستخدم / مسار API / نموذج)</h3>
-<p style="color:#b9c6e8;font-size:.9em">تنطبق على المحادثات والستيكرات. الأولوية: نموذج محدد ← مسار (API/محلي) ← عام.
+<p style="color:#8fa3c0;font-size:.9em">تنطبق على المحادثات والستيكرات. الأولوية: نموذج محدد ← مسار (API/محلي) ← عام.
 المناكفة مداعبة أصدقاء مرحة، ليست إهانة حقيقية أبداً.</p>
 <div class="row"><div><label>النطاق</label><select id="personaScope">
 <option value="global">عام (كل شيء)</option><option value="api">مسار API فقط</option>
@@ -416,7 +443,7 @@ Diffusion المحلي يخضع لإعدادات تشغيله المحلية. ا
 <hr><h3>🖼️ مكتبة الستيكرات (معزولة بحسابك، قابلة لإعادة الاستخدام)</h3>
 <div class="row"><div><label>نص الستيكر</label><input id="stkText" placeholder="مثال: يا وحش، خلّصتها 😏"></div>
 <div><label>إيموجي</label><input id="stkEmoji" value="😏"></div>
-<div><label>لون الخلفية</label><input id="stkBg" type="color" value="#7c5cff"></div></div>
+<div><label>لون الخلفية</label><input id="stkBg" type="color" value="#19c8f5"></div></div>
 <button onclick="stkCreate()">🎨 صناعة ستيكر نصي</button>
 <button class="secondary" onclick="stkGenerate()">🤖 توليد ستيكر بصورة (من وصف النص)</button>
 <button class="secondary" onclick="stkAiSend()">✨ الذكاء يرسل ستيكر بنبرتي</button>
@@ -429,7 +456,7 @@ Diffusion المحلي يخضع لإعدادات تشغيله المحلية. ا
 <button class="secondary" onclick="stkConfirmCancel()">✖ إلغاء</button></div>
 <pre id="stkOut"></pre><div id="stkGallery"></div><pre id="stkSends"></pre>
 <hr><h3>😤 حالة المزاج (زعل/تكبّر/تطنيش مؤقت)</h3>
-<p style="color:#b9c6e8;font-size:.9em">إذا استُفزّ الوكيل قد يزعل أو يتكبّر أو يطنش
+<p style="color:#8fa3c0;font-size:.9em">إذا استُفزّ الوكيل قد يزعل أو يتكبّر أو يطنش
 لفترة قصيرة، ويحتاج مصالحة/اعتذاراً خفيفاً («آسف»/«حقك علي») أو ينتهي الزعل
 تلقائياً بعد الحد الزمني. <b>المهام الجدية لا تتوقف أبداً</b> بسبب المزاج.</p>
 <pre id="moodOut"></pre>
@@ -440,7 +467,7 @@ Diffusion المحلي يخضع لإعدادات تشغيله المحلية. ا
 <button onclick="moodSave()">💾 حفظ المزاج</button>
 <button class="secondary" onclick="moodReconcile()">🙏 مصالحة / اعتذار</button>
 <hr><h3>🎭 ستيكرات حسب الحالة العاطفية</h3>
-<p style="color:#b9c6e8;font-size:.9em">الذكاء يختار/يولّد ستيكراً يناسب الحالة
+<p style="color:#8fa3c0;font-size:.9em">الذكاء يختار/يولّد ستيكراً يناسب الحالة
 (فرح، بكاء ضحك أنمي، مزاح، زعل/تكبّر، مفاجأة…) والمكتبة مصنّفة بالحالة
 لكل مستخدم، مع حزمة نظام قابلة لإعادة الاستخدام.</p>
 <div class="row"><div><label>الحالة العاطفية</label><select id="stkEmotion">
@@ -456,7 +483,7 @@ Diffusion المحلي يخضع لإعدادات تشغيله المحلية. ا
 <button class="secondary" onclick="stkByEmotion()">🗂️ عرض مصنّفاً بالحالة</button>
 <pre id="stkEmotionOut"></pre>
 <hr><h3>🎬 إرسال المقاطع عبر القنوات الخارجية فقط</h3>
-<p style="color:#b9c6e8;font-size:.9em">المقاطع تُرسل عبر المواقع/القنوات الخارجية
+<p style="color:#8fa3c0;font-size:.9em">المقاطع تُرسل عبر المواقع/القنوات الخارجية
 المربوطة فقط — لا تشغيل ولا تحميل ثقيل داخل متصفحنا. تفعيل/تعطيل الإرسال
 قرار <b>نظام/مشغّل</b>: إذا فعّله النظام لا يستطيع المستخدم العادي تعطيله.</p>
 <pre id="clipPolicy"></pre>
@@ -471,7 +498,7 @@ Diffusion المحلي يخضع لإعدادات تشغيله المحلية. ا
 <button class="secondary" onclick="clipToggle()">تبديل تفضيلي (إن لم يقفله النظام)</button>
 <pre id="clipOut"></pre>
 <hr><h3>🔗 الربط الخارجي عبر المتصفح (Bot Token + ID)</h3>
-<p style="color:#b9c6e8;font-size:.9em">خدمات مدعومة: تيليجرام (Chat ID) · واتساب Cloud API
+<p style="color:#8fa3c0;font-size:.9em">خدمات مدعومة: تيليجرام (Chat ID) · واتساب Cloud API
 (Phone Number ID + رقم المستلم) · ديسكورد (Channel ID). التوكن والـID يُحفظان
 <b>مشفّرين</b> بحسابك فقط ولا يظهران أبداً في الواجهة أو السجلات.
 🚫 <b>TikTok وInstagram مستثنيان تماماً</b> من هذا الربط: لا دعم ولا ربط ولا أتمتة.
@@ -491,11 +518,25 @@ Diffusion المحلي يخضع لإعدادات تشغيله المحلية. ا
 <pre id="extOut"></pre><div id="extList"></div></div>
 </main>
 <aside class="col inspector">
+<div class="card"><h2>مساحتي</h2>
+<p style="color:#8fa3c0;font-size:.9em">المساحة المعزولة — ذاكرتها ومهاراتها وأدواتها وحدها</p>
+<h3>المحرك النشط فعلياً</h3><p>المسار المختار من منتقي النماذج <span class="ok">●</span></p>
+<h3>سلسلة المنصات</h3><p style="color:#8fa3c0;font-size:.9em">Kaggle/Colab — اسحب محركاً أقوى عند الحاجة، والبديل عند التوقف داخل نفس المسار.</p>
+<h3>وضع التشغيل والجهاز</h3><button class="device-pill" onclick="go('sec-account')">وضع المتصفح</button>
+<p style="color:#8fa3c0;font-size:.85em">الأدوات تعمل بصندوق المتصفح المعزول؛ التحكم بالجهاز بعد الاقتران وموافقتك.</p></div>
+<div class="card"><h2>نبض سريع — عدّادات حية</h2><div class="counters">
+<div class="counter"><b id="cntSkills">—</b><span>مهارة</span></div>
+<div class="counter"><b id="cntCron">—</b><span>مهمة مجدولة</span></div>
+<div class="counter"><b id="cntSessions">—</b><span>رسالة جلسات</span></div>
+<div class="counter"><b id="cntTools">—</b><span>استدعاء أداة</span></div>
+<div class="counter"><b id="cntQueue">—</b><span>بالخلفية</span></div>
+<div class="counter"><b id="cntSnaps">—</b><span>لقطة استعادة</span></div>
+</div></div>
 <div class="card" id="sec-status"><h2>🛰️ المفتش: الحالة والسياق</h2>
 <pre id="statusOut">جارٍ التحميل من الخادم...</pre>
 <button class="secondary" onclick="refresh()">🔄 تحديث الحالة</button></div>
 <div class="card" id="sec-memory"><h2>الذاكرة</h2>
-<div id="memoryMeta" style="color:#b9c6e8;font-size:.9em"></div><label>SOUL.md</label><textarea id="soul" rows="4"></textarea>
+<div id="memoryMeta" style="color:#8fa3c0;font-size:.9em"></div><label>SOUL.md</label><textarea id="soul" rows="4"></textarea>
 <label>MEMORY.md</label><textarea id="memory" rows="4"></textarea>
 <label>USER.md</label><textarea id="user" rows="4"></textarea>
 <button onclick="saveMemory()">حفظ الذاكرة</button>
@@ -518,13 +559,13 @@ Diffusion المحلي يخضع لإعدادات تشغيله المحلية. ا
 <button class="secondary" onclick="deleteCron()">حذف مهمة</button></div>
 <div class="card" id="sec-plugins"><h2>🧩 الإضافات (Plugins)</h2>
 <pre id="pluginsOut">جارٍ التحميل...</pre>
-<p style="color:#b9c6e8;font-size:.9em">الإضافات كود محلي موثوق، معطّلة افتراضياً
+<p style="color:#8fa3c0;font-size:.9em">الإضافات كود محلي موثوق، معطّلة افتراضياً
 ولا تُحمّل إلا بتفعيل المالك في الإعدادات وإعادة التشغيل.</p></div>
 <div class="card" id="sec-snaps"><h2>🕰️ نقاط الاستعادة (Snapshot / Rollback)</h2><pre id="snaps"></pre>
 <input id="snapId" placeholder="معرّف اللقطة">
 <button class="secondary" onclick="rollbackSnap()">↩️ تراجع</button></div>
 <div class="card" id="sec-privacy"><h2>🔐 بياناتي والخصوصية</h2>
-<p style="color:#b9c6e8;font-size:.9em">بياناتك معزولة بحسابك فقط. مفاتيح API مشفّرة عند التخزين ولا تظهر أبداً.
+<p style="color:#8fa3c0;font-size:.9em">بياناتك معزولة بحسابك فقط. مفاتيح API مشفّرة عند التخزين ولا تظهر أبداً.
 سجل الجلسات يُحفظ بحد أقصى ويُحجب منه أي مفتاح تلقائياً.</p>
 <button onclick="loadSessions()">عرض سجل جلساتي</button>
 <button class="secondary" onclick="deleteSessions()">🗑 حذف كل سجل الجلسات</button>
@@ -535,6 +576,8 @@ Diffusion المحلي يخضع لإعدادات تشغيله المحلية. ا
 <script>
 let PROVIDERS=null;
 function go(id){const el=document.getElementById(id);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});}
+function newSession(){const t=document.getElementById('task'),o=document.getElementById('out');if(t)t.value='';if(o)o.textContent='';go('sec-chat');if(t)t.focus();}
+function filterNav(){const q=(document.getElementById('sessionSearch').value||'').trim();document.querySelectorAll('#mainNav button.nav').forEach(b=>{b.style.display=(!q||b.textContent.includes(q))?'':'none';});}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function api(path, opts){const r=await fetch(path,opts);return r.json()}
 function post(path,data){return api(path,{method:'POST',
@@ -713,7 +756,7 @@ async function refresh(){
    '<br>الصلاحيات: '+esc((t.scopes||[]).join('، '))+
    (t.last_used?'<br>آخر استخدام: '+new Date(t.last_used*1000).toLocaleString():'')+
    (t.state==='active'?'<br><button class="secondary" onclick="gwRevoke(\''+esc(t.id)+'\')">🚫 إلغاء هذا التوكن</button>':'')+
-   '</div>').join('')||'<p style="color:#b9c6e8">لا توكنات بعد — ولّد أول توكن نظام.</p>';
+   '</div>').join('')||'<p style="color:#8fa3c0">لا توكنات بعد — ولّد أول توكن نظام.</p>';
   if(!window.GW_LOADED){window.GW_LOADED=1;const g=s.gateway.settings;
    gwStyle.value=g.style||'';gwDirectives.value=g.directives||'';
    gwRouting.value=g.routing;gwHistory.value=g.history_limit;
@@ -735,8 +778,8 @@ async function refresh(){
    '⚪ مزوّد الصور غير مضبوط: '+im.provider.reason+' — '+im.provider.setup_hint;
   imgGallery.innerHTML=(im.recent||[]).map(x=>
    '<figure style="display:inline-block;margin:6px;max-width:220px;vertical-align:top">'+
-   '<img src="'+esc(x.url)+'" alt="" style="width:100%;border-radius:10px;border:1px solid #33477a">'+
-   '<figcaption style="color:#b9c6e8;font-size:.8em">'+esc(x.prompt||'')+'<br>'+
+   '<img src="'+esc(x.url)+'" alt="" style="width:100%;border-radius:10px;border:1px solid #24365a">'+
+   '<figcaption style="color:#8fa3c0;font-size:.8em">'+esc(x.prompt||'')+'<br>'+
    (x.mode==='unrestricted'?'🔓':'🔒')+' '+esc(x.model||'')+' · '+esc(x.path)+
    '</figcaption></figure>').join('');}
  if(s.capabilities){const c=s.capabilities;
@@ -760,12 +803,12 @@ async function refresh(){
    ' · نماذج مخصصة: '+Object.keys(so.persona.models||{}).join('، ');
   stkGallery.innerHTML=(so.stickers||[]).map(x=>
    '<figure style="display:inline-block;margin:6px;max-width:150px;vertical-align:top;text-align:center">'+
-   '<img src="'+esc(x.url)+'" alt="" style="width:100%;border-radius:12px;border:1px solid #33477a">'+
-   '<figcaption style="color:#b9c6e8;font-size:.8em">'+esc(x.emoji)+' '+esc(x.name)+
+   '<img src="'+esc(x.url)+'" alt="" style="width:100%;border-radius:12px;border:1px solid #24365a">'+
+   '<figcaption style="color:#8fa3c0;font-size:.8em">'+esc(x.emoji)+' '+esc(x.name)+
    '<br>'+esc(x.emotion_label||x.emotion||'')+'</figcaption>'+
    '<button onclick="stkSend(\''+esc(x.id)+'\')">إرسال</button>'+
    '<button class="secondary" onclick="stkDelete(\''+esc(x.id)+'\')">حذف</button></figure>').join('')
-   ||'<p style="color:#b9c6e8">لا ستيكرات بعد — اصنع أول ستيكر.</p>';
+   ||'<p style="color:#8fa3c0">لا ستيكرات بعد — اصنع أول ستيكر.</p>';
   stkSends.textContent=(so.sticker_sends||[]).length?
    'آخر الإرسالات:\n'+so.sticker_sends.map(x=>'• '+x.channel+' · '+x.status).join('\n'):'';
   if(so.mood){moodOut.textContent='المزاج الآن: '+so.mood.label+
@@ -787,7 +830,7 @@ async function refresh(){
    '<div style="border:1px solid #334;border-radius:8px;padding:6px;margin:4px 0">🟢 <b>'+
    esc(x.label)+'</b> · ID '+esc(x.id_masked)+' · توكن مشفّر 🔑'+
    ' · نتائج خلفية: '+(x.notify_background?'مفعّلة':'معطّلة')+'</div>').join('')
-   ||'<p style="color:#b9c6e8">⚪ لا خدمة مربوطة بعد.</p>';}
+   ||'<p style="color:#8fa3c0">⚪ لا خدمة مربوطة بعد.</p>';}
  if(s.safety&&!window.SAFETY_LOADED){window.SAFETY_LOADED=1;
   safetyMode.value=s.safety.mode;voiceReply.checked=!!s.safety.voice_reply;
   voiceLang.value=s.safety.voice_lang;

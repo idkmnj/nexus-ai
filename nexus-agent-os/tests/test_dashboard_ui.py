@@ -100,6 +100,27 @@ class DashboardUiTest(unittest.TestCase):
         # Sidebar identity card is kept as well ("فوق كمان").
         self.assertGreaterEqual(PAGE.count("/assets/identity.jpg"), 3)
 
+    def test_screenshot_style_all_options_grid(self):
+        # Owner screenshot: dark navy + cyan, right sessions sidebar,
+        # center "all options" grouped grid, left inspector, composer.
+        for text in ("كل الخيارات — كل ما أضفناه", "+ جلسة جديدة",
+                     "ابحث في الجلسات", "التحكم بالجهاز", "مساحتي",
+                     "نبض سريع", "اكتب للوكيل", "إرسال", "إرفاق",
+                     "لوحة القيادة", "كانبان", "استوديو التدريب",
+                     "السطح العام الحر", "#19c8f5", 'id="sec-options"',
+                     'class="opt-grid"', 'class="composer"'):
+            self.assertIn(text, PAGE)
+        # Grid sits in the center above the chat/composer, bridge on top.
+        self.assertLess(PAGE.index('class="bridge"'),
+                        PAGE.index('id="sec-options"'))
+        self.assertLess(PAGE.index('id="sec-options"'),
+                        PAGE.index('id="sec-chat"'))
+        # Counters (real) live in the left inspector now.
+        self.assertGreater(PAGE.index('id="cntSkills"'),
+                           PAGE.index('class="col inspector"'))
+        self.assertEqual(PAGE.count('class="opt-tile"'), 15)
+
+
     def test_state_counters_are_real(self):
         self.tenants.register("uiuser", "ui-pass-123")
         token = self.tenants.login("uiuser", "ui-pass-123")
