@@ -1,0 +1,7 @@
+.env
+users/
+profiles/
+__pycache__/
+*.pyc
+.git/
+backups/

@@ -1,0 +1,35 @@
+# Bare-metal systemd unit. Install:
+#   sudo useradd --system --home /opt/nexus-agent-os nexus
+#   sudo cp -r nexus-agent-os /opt/ && sudo chown -R nexus:nexus /opt/nexus-agent-os
+#   sudo cp deploy/nexus-agent.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now nexus-agent
+[Unit]
+Description=NEXUS Agent OS (multi-user web + API gateway)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=nexus
+Group=nexus
+WorkingDirectory=/opt/nexus-agent-os
+EnvironmentFile=/opt/nexus-agent-os/.env.production
+Environment=NEXUS_ENV=production
+Environment=NEXUS_HOST=127.0.0.1
+Environment=NEXUS_PORT=8765
+ExecStart=/usr/bin/python3 run.py --web
+# Watchdog inside run.py restarts a crashed/hung server child;
+# Restart=always covers the supervisor itself (kill/OOM/host reboot
+# via enable). StartLimitIntervalSec=0: never give up restarting.
+Restart=always
+RestartSec=2
+StartLimitIntervalSec=0
+# Hardening (bubblewrap jail still needs user namespaces)
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/opt/nexus-agent-os/users /opt/nexus-agent-os/profiles
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,44 @@
+# Knative service template (alternative to deploy.sh).
+# Replace PROJECT_ID / REGION / BUCKET_* then:
+#   gcloud run services replace deploy/cloud-run/service.yaml --region REGION
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: nexus-agent
+  annotations:
+    run.googleapis.com/ingress: all
+spec:
+  template:
+    metadata:
+      annotations:
+        autoscaling.knative.dev/minScale: "1"
+        autoscaling.knative.dev/maxScale: "1"
+        run.googleapis.com/cpu-throttling: "false"
+        run.googleapis.com/execution-environment: gen2
+    spec:
+      timeoutSeconds: 3600
+      containers:
+        - image: REGION-docker.pkg.dev/PROJECT_ID/cloud-run-source-deploy/nexus-agent:latest
+          ports:
+            - containerPort: 8080
+          resources:
+            limits: {cpu: "1", memory: 1Gi}
+          env:
+            - {name: NEXUS_ENV, value: production}
+            - {name: NEXUS_HOST, value: 0.0.0.0}
+            - {name: NEXUS_BLOCK_PRIVATE_URLS, value: "1"}
+            - name: NEXUS_MASTER_KEY
+              valueFrom:
+                secretKeyRef: {name: nexus-master-key, key: latest}
+          volumeMounts:
+            - {name: users, mountPath: /app/users}
+            - {name: profiles, mountPath: /app/profiles}
+      volumes:
+        - name: users
+          csi:
+            driver: gcsfuse.run.googleapis.com
+            volumeAttributes: {bucketName: BUCKET_USERS}
+        - name: profiles
+          csi:
+            driver: gcsfuse.run.googleapis.com
+            volumeAttributes: {bucketName: BUCKET_PROFILES}

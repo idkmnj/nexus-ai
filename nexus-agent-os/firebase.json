@@ -1,0 +1,1 @@
+{"hosting":{"public":"deploy/firebase-public","rewrites":[{"run":{"region":"me-central1","serviceId":"nexus-agent"},"source":"**"}]}}

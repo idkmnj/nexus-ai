@@ -1,0 +1,8 @@
+# Secrets and user data must never be committed/published
+.env
+users/
+profiles/
+backups/
+__pycache__/
+*.pyc
+profiles/*/watchdog.json

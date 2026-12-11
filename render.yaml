@@ -1,0 +1,33 @@
+# NEXUS Agent — Render Blueprint (free web service, Docker)
+# Deploy: Render Dashboard -> New -> Blueprint -> connect the GitHub
+# repo containing this folder -> Apply. Or New -> Web Service ->
+# Docker runtime with the same settings. See RENDER-DEPLOY.md.
+services:
+  - type: web
+    name: nexus-agent
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./nexus-agent-os/Dockerfile
+    dockerContext: ./nexus-agent-os
+    # Render injects PORT; run.py binds it (NEXUS_PORT unset on purpose).
+    healthCheckPath: /healthz
+    autoDeployTrigger: commit
+    envVars:
+      - key: NEXUS_ENV
+        value: production
+      - key: NEXUS_HOST
+        value: 0.0.0.0
+      - key: NEXUS_BLOCK_PRIVATE_URLS
+        value: "1"
+      - key: NEXUS_ALLOW_REGISTRATION
+        value: "1"
+      # Required in production. Render generates a random value at
+      # Blueprint creation (vault derives the key from long passphrases);
+      # it stays visible only in the owner's Render dashboard. Never
+      # change it later: stored user API keys become undecryptable.
+      - key: NEXUS_MASTER_KEY
+        generateValue: true
+    # NOTE: no disk block — persistent disks are a paid Render feature.
+    # On the free plan users/ + profiles/ live on ephemeral storage and
+    # are wiped on redeploy/restart. See RENDER-DEPLOY.md (honest limits).

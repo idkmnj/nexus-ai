@@ -1,0 +1,52 @@
+# NEXUS Agent OS — production compose (app + Caddy HTTPS in front)
+# 1) cp .env.production.example .env.production  and fill secrets
+# 2) set your domain in deploy/Caddyfile
+# 3) docker compose up -d --build
+services:
+  nexus:
+    build: .
+    restart: unless-stopped
+    env_file: .env.production
+    environment:
+      NEXUS_ENV: production
+      NEXUS_HOST: 0.0.0.0
+      NEXUS_PORT: "8765"
+    # Loopback only on the host; Caddy is the public face.
+    ports:
+      - "127.0.0.1:8765:8765"
+    volumes:
+      - nexus-users:/app/users
+      - nexus-profiles:/app/profiles
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    # bubblewrap jail needs user namespaces; on hosts that disable
+    # unprivileged userns, tenant terminal falls back weaker — test it.
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8765/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - nexus
+
+volumes:
+  nexus-users:
+  nexus-profiles:
+  caddy-data:
+  caddy-config:

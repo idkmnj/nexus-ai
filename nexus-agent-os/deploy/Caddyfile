@@ -1,0 +1,17 @@
+# Replace with your domain. Caddy gets/renews HTTPS automatically.
+# Docker compose: upstream is the nexus service. Bare-metal systemd:
+# change upstream to 127.0.0.1:8765.
+nexus.example.com {
+	reverse_proxy nexus:8765
+	request_body {
+		max_size 2MB
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+	encode gzip
+}
