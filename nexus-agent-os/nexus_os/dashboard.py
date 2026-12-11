@@ -108,19 +108,38 @@ background:linear-gradient(transparent,rgba(5,10,24,.88));color:#fff}
 .counter{background:#0d1628;border:1px solid #1b2942;border-radius:10px;padding:10px;text-align:center}
 .counter b{display:block;font-size:1.35em;color:#fff}
 .counter span{color:#8fa3c0;font-size:.82em}
-@media(max-width:1180px){.layout{grid-template-columns:250px minmax(0,1fr)}
-.bridge{height:142px}
-.col.inspector{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));
-border-inline-start:0;border-top:1px solid #1b2942}
-.layout{height:auto;min-height:100dvh}.col{overflow:visible}}
-@media(max-width:760px){.layout{display:flex;flex-direction:column;height:auto}
-.bridge{order:0;height:128px;width:100%}
-.bridge-img{width:100%}
-.bridge-label{display:none}
-.col{overflow:visible;padding:10px}
-.col.workspace{order:1}.col.sidebar{order:2;border-inline-end:0}
-.col.inspector{order:3;display:flex}
-.identity{min-height:170px}.topbar span{display:none}}
+/* Three columns stay side by side at every width (owner reference):
+   right sidebar, center workspace, left inspector — never stacked,
+   so the left panel is always visible on a phone too. */
+@media(max-width:1180px){.layout{grid-template-columns:23% minmax(0,1fr) 23%}
+.bridge{height:112px}
+.col{padding:10px}.card{padding:12px}}
+@media(max-width:760px){.layout{grid-template-columns:24% minmax(0,1fr) 24%;
+height:100vh;height:100dvh}
+.bridge{height:76px}
+.bridge-img{width:64%}
+.bridge-label{font-size:.55em;padding:3px 6px}
+.bridge-label.right{inset-inline-start:4px}
+.bridge-label.left{inset-inline-end:4px}
+.bridge-title{font-size:.72em;bottom:4px}
+.col{overflow-y:auto;overflow-x:hidden;padding:6px;gap:8px;font-size:11px}
+.col *{min-width:0}
+.card{padding:8px;border-radius:10px}
+.card h2{font-size:.98em}
+.identity{min-height:88px}
+.identity .caption{padding:16px 8px 7px}
+.identity .caption h1{font-size:.95em}
+.identity .caption p{font-size:.72em}
+.topbar{padding:6px 8px;gap:6px}
+.topbar img{width:30px;height:30px}
+.topbar span{display:none}
+.counters{grid-template-columns:1fr}
+.counter{padding:6px}.counter b{font-size:1.05em}
+button{padding:5px 7px;font-size:.92em}
+button.nav{padding:6px 4px}
+textarea,input,select{padding:5px;margin:3px 0 7px}
+.row{flex-direction:column;gap:4px}
+#out{min-height:60px}}
 
 .new-session{display:block;width:100%;background:#19c8f5;color:#03222e;font-weight:800;border-radius:10px;padding:12px;margin:0 0 10px;font-size:1.02em}
 .session-search{margin:0 0 10px;border-radius:10px;background:#0d1628}
@@ -136,8 +155,12 @@ border-inline-start:0;border-top:1px solid #1b2942}
 .composer button{flex:none;border-radius:10px;padding:11px 18px}
 .card h2{color:#e8eef8}
 button.nav.active{background:#12203a;border-color:#19c8f5;color:#fff}
-@media(max-width:760px){.opt-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:460px){.opt-grid{grid-template-columns:1fr}}
+@media(max-width:760px){.opt-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.opt-tile{padding:8px}.opt-tile b{font-size:.92em}
+.opt-tile span{font-size:.78em}
+.new-session{padding:8px 4px;font-size:.95em}
+.device-pill{padding:6px 8px}
+.composer{gap:4px}.composer button{padding:8px 10px}}
 </style>
 <div class="layout">
 <header class="bridge" aria-label="هوية NEXUS — حلقة وصل بين اللوحة اليمنى واليسرى">
@@ -170,13 +193,6 @@ button.nav.active{background:#12203a;border-color:#19c8f5;color:#fff}
 <button class="nav" onclick="go('sec-social')">البوابات</button>
 <button class="nav" onclick="go('sec-provider')">الإعدادات</button>
 <button class="nav" onclick="go('sec-gateway')">السطح العام الحر</button>
-<button class="nav" onclick="go('sec-chat')">💬 المحادثة والتنفيذ</button>
-<button class="nav" onclick="go('sec-provider')">🧠 المزوّد والنماذج</button>
-<button class="nav" onclick="go('sec-gateway')">🔑 بوابة API والذاكرة</button>
-<button class="nav" onclick="go('sec-images')">🎨 توليد الصور</button>
-<button class="nav" onclick="go('sec-scenarios')">🚀 السيناريوهات والفريق</button>
-<button class="nav" onclick="go('sec-social')">🖼️ الستيكرات والربط الخارجي والشخصية</button>
-<button class="nav" onclick="go('sec-account')">👤 الحساب ووضع التشغيل</button>
 </nav>
 <div class="card" id="sec-account"><h2>👤 الحساب ووضع التشغيل</h2>
 <div id="authState">⚪ غير مسجّل</div>
@@ -205,8 +221,7 @@ button.nav.active{background:#12203a;border-color:#19c8f5;color:#fff}
 <main class="col workspace">
 <div class="topbar"><img src="/assets/identity.jpg" alt="هوية NEXUS">
 <div><b>محادثة جديدة</b><span>NEXUS Agent — مساحة عمل الوكيل</span></div>
-<button class="secondary" onclick="go('sec-provider')">🧠 النموذج</button>
-<button class="secondary" onclick="go('sec-account')">👤 الحساب</button></div>
+</div>
 <div class="card" id="sec-options"><h2>كل الخيارات — كل ما أضفناه</h2>
 <div class="opt-group">العمل</div><div class="opt-grid"><button class="opt-tile" onclick="go('sec-chat')"><b>لوحة القيادة</b><span>حالة الوكيل والمحادثات</span></button><button class="opt-tile" onclick="go('sec-scenarios')"><b>كانبان</b><span>مهام بلا عمود أعمدة</span></button><button class="opt-tile" onclick="go('sec-cron')"><b>الأتمتة</b><span>مهام مجدولة تعمل وحدها</span></button></div>
 <div class="opt-group">العقل</div><div class="opt-grid"><button class="opt-tile" onclick="go('sec-skills')"><b>المهارات</b><span>مهارات يتعلمها ويعيد استخدامها</span></button><button class="opt-tile" onclick="go('sec-memory')"><b>الذاكرة</b><span>SOUL وUSER والذاكرة</span></button><button class="opt-tile" onclick="go('sec-capabilities')"><b>القدرات</b><span>فريق البوتات وتقسيم المهام والتدريب</span></button><button class="opt-tile" onclick="go('sec-capabilities')"><b>استوديو التدريب</b><span>بيانات وتقييم وتدريب</span></button></div>
@@ -224,7 +239,30 @@ button.nav.active{background:#12203a;border-color:#19c8f5;color:#fff}
 <pre id="confirmText"></pre>
 <button onclick="confirmProceed()">✅ متابعة (تأكيد صريح)</button>
 <button class="secondary" onclick="confirmCancel()">✖ إلغاء</button></div>
-<hr><h3>🛡️ وضع الأمان (محفوظ دائماً بحسابك وSOUL.md)</h3>
+<button class="secondary" onclick="stopRun()">⏹ إيقاف</button>
+<button class="secondary" onclick="steerRun()">✏️ تعديل أثناء التشغيل</button>
+<div id="routeInfo" style="color:#8fa3c0"></div><pre id="out"></pre></div>
+</main>
+<aside class="col inspector">
+<div class="identity">
+<img src="/assets/identity.jpg" alt="هوية NEXUS">
+<div class="caption"><h1>مساحتي</h1>
+<p>المساحة المعزولة — ذاكرتها ومهاراتها وأدواتها وحدها</p></div></div>
+<div class="card"><h2>مساحتي</h2>
+<p style="color:#8fa3c0;font-size:.9em">المساحة المعزولة — ذاكرتها ومهاراتها وأدواتها وحدها</p>
+<h3>المحرك النشط فعلياً</h3><p>المسار المختار من منتقي النماذج <span class="ok">●</span></p>
+<h3>سلسلة المنصات</h3><p style="color:#8fa3c0;font-size:.9em">Kaggle/Colab — اسحب محركاً أقوى عند الحاجة، والبديل عند التوقف داخل نفس المسار.</p>
+<h3>وضع التشغيل والجهاز</h3><button class="device-pill" onclick="go('sec-account')">وضع المتصفح</button>
+<p style="color:#8fa3c0;font-size:.85em">الأدوات تعمل بصندوق المتصفح المعزول؛ التحكم بالجهاز بعد الاقتران وموافقتك.</p></div>
+<div class="card"><h2>نبض سريع — عدّادات حية</h2><div class="counters">
+<div class="counter"><b id="cntSkills">—</b><span>مهارة</span></div>
+<div class="counter"><b id="cntCron">—</b><span>مهمة مجدولة</span></div>
+<div class="counter"><b id="cntSessions">—</b><span>رسالة جلسات</span></div>
+<div class="counter"><b id="cntTools">—</b><span>استدعاء أداة</span></div>
+<div class="counter"><b id="cntQueue">—</b><span>بالخلفية</span></div>
+<div class="counter"><b id="cntSnaps">—</b><span>لقطة استعادة</span></div>
+</div></div>
+<div class="card" id="sec-safety"><h2>🛡️ وضع الأمان (محفوظ دائماً بحسابك وSOUL.md)</h2>
 <select id="safetyMode" onchange="saveSafety()">
 <option value="restricted">🔒 مقيّد Restricted — الخطير جداً مرفوض</option>
 <option value="unrestricted">🔓 غير مقيّد Unrestricted — تنبيه خبير + تأكيد قبل الخطير جداً</option></select>
@@ -237,9 +275,7 @@ button.nav.active{background:#12203a;border-color:#19c8f5;color:#fff}
 وعن أي إجراء تؤكّد تنفيذه، وسياسات المزوّد الخارجي تبقى سارية.
 الصوت يعمل بواجهة متصفحك (Web Speech API) إن دعمها؛ التعرف على الكلام قد يعالجه
 مزود متصفحك، ولا يُرسل صوتك لخادمنا.</p>
-<button class="secondary" onclick="stopRun()">⏹ إيقاف</button>
-<button class="secondary" onclick="steerRun()">✏️ تعديل أثناء التشغيل</button>
-<div id="routeInfo" style="color:#8fa3c0"></div><pre id="out"></pre></div>
+</div>
 <div class="card" id="sec-tree"><h2>🌳 شجرة التفكير والأدوات (حية)</h2><pre id="tree"></pre></div>
 <div class="card" id="sec-log"><h2>سجل الأدوات</h2><pre id="log"></pre></div>
 <div class="card" id="sec-provider"><h2>🧠 محرك الذكاء (LLM Provider)</h2>
@@ -516,22 +552,6 @@ Diffusion المحلي يخضع لإعدادات تشغيله المحلية. ا
 <button class="secondary" onclick="extTest()">🔌 فحص الربط</button>
 <button class="secondary" onclick="extUnlink()">🚫 فصل الخدمة المختارة</button>
 <pre id="extOut"></pre><div id="extList"></div></div>
-</main>
-<aside class="col inspector">
-<div class="card"><h2>مساحتي</h2>
-<p style="color:#8fa3c0;font-size:.9em">المساحة المعزولة — ذاكرتها ومهاراتها وأدواتها وحدها</p>
-<h3>المحرك النشط فعلياً</h3><p>المسار المختار من منتقي النماذج <span class="ok">●</span></p>
-<h3>سلسلة المنصات</h3><p style="color:#8fa3c0;font-size:.9em">Kaggle/Colab — اسحب محركاً أقوى عند الحاجة، والبديل عند التوقف داخل نفس المسار.</p>
-<h3>وضع التشغيل والجهاز</h3><button class="device-pill" onclick="go('sec-account')">وضع المتصفح</button>
-<p style="color:#8fa3c0;font-size:.85em">الأدوات تعمل بصندوق المتصفح المعزول؛ التحكم بالجهاز بعد الاقتران وموافقتك.</p></div>
-<div class="card"><h2>نبض سريع — عدّادات حية</h2><div class="counters">
-<div class="counter"><b id="cntSkills">—</b><span>مهارة</span></div>
-<div class="counter"><b id="cntCron">—</b><span>مهمة مجدولة</span></div>
-<div class="counter"><b id="cntSessions">—</b><span>رسالة جلسات</span></div>
-<div class="counter"><b id="cntTools">—</b><span>استدعاء أداة</span></div>
-<div class="counter"><b id="cntQueue">—</b><span>بالخلفية</span></div>
-<div class="counter"><b id="cntSnaps">—</b><span>لقطة استعادة</span></div>
-</div></div>
 <div class="card" id="sec-status"><h2>🛰️ المفتش: الحالة والسياق</h2>
 <pre id="statusOut">جارٍ التحميل من الخادم...</pre>
 <button class="secondary" onclick="refresh()">🔄 تحديث الحالة</button></div>

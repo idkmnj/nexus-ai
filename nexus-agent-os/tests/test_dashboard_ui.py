@@ -121,6 +121,66 @@ class DashboardUiTest(unittest.TestCase):
         self.assertEqual(PAGE.count('class="opt-tile"'), 15)
 
 
+    def test_mobile_three_columns_visible_side_by_side(self):
+        # Owner phone screenshot: left inspector was missing because the
+        # panels stacked vertically. Reference keeps right/center/left
+        # visible together at every width — never stack them.
+        self.assertIn(
+            "@media(max-width:760px){.layout{grid-template-columns:"
+            "24% minmax(0,1fr) 24%", PAGE)
+        self.assertIn(
+            "@media(max-width:1180px){.layout{grid-template-columns:"
+            "23% minmax(0,1fr) 23%", PAGE)
+        self.assertNotIn(".col.inspector{order:3", PAGE)
+        self.assertNotIn(".layout{display:flex;flex-direction:column", PAGE)
+        self.assertNotIn(".col.inspector{grid-column:1/-1", PAGE)
+        # Each column scrolls on its own inside the fixed-height grid.
+        self.assertIn(".col{overflow-y:auto;overflow-x:hidden", PAGE)
+
+    def test_center_is_old_ui_only_rest_moved_left(self):
+        # Owner: nothing under the chat in the center — old UI exactly
+        # (new chat + all-options grid + chat). Everything else, with
+        # the identity image, lives in the left inspector; all later
+        # features stay present and wired there.
+        center = PAGE[PAGE.index('<main class="col workspace">'):
+                      PAGE.index('</main>')]
+        for kept in ('محادثة جديدة', 'id="sec-options"', 'id="sec-chat"',
+                     'اكتب للوكيل', 'إرسال', 'إرفاق'):
+            self.assertIn(kept, center)
+        for moved in ('sec-safety', 'sec-tree', 'sec-log', 'sec-provider',
+                      'sec-gateway', 'sec-images', 'sec-scenarios',
+                      'sec-capabilities', 'sec-social'):
+            self.assertNotIn(f'id="{moved}"', center)
+        left = PAGE[PAGE.index('<aside class="col inspector">'):]
+        self.assertIn('/assets/identity.jpg', left)
+        for moved in ('sec-safety', 'sec-tree', 'sec-log', 'sec-provider',
+                      'sec-gateway', 'sec-images', 'sec-scenarios',
+                      'sec-capabilities', 'sec-social', 'sec-status',
+                      'sec-memory', 'sec-skills', 'sec-cron',
+                      'sec-plugins', 'sec-snaps', 'sec-privacy'):
+            self.assertIn(f'id="{moved}"', left)
+        # Image sits above the moved sections in the left panel.
+        self.assertLess(left.index('/assets/identity.jpg'),
+                        left.index('id="sec-provider"'))
+
+    def test_each_feature_in_its_right_left_slot(self):
+        right = PAGE[PAGE.index('<aside class="col sidebar">'):
+                     PAGE.index('<main class="col workspace">')]
+        left = PAGE[PAGE.index('<aside class="col inspector">'):]
+        # Right: identity, sessions, nav, account/device pairing.
+        for kept in ('+ جلسة جديدة', 'ابحث في الجلسات', 'التحكم بالجهاز',
+                     'id="mainNav"', 'id="sec-account"'):
+            self.assertIn(kept, right)
+        # Left: workspace image, counters, engine/memory/every feature.
+        for kept in ('مساحتي', 'نبض سريع', 'id="sec-provider"',
+                     'id="sec-memory"', 'id="sec-capabilities"'):
+            self.assertIn(kept, left)
+        # No feature card duplicated across panels; one nav list only.
+        self.assertEqual(PAGE.count('class="nav"'), 14)
+        for sec in ('sec-account', 'sec-provider', 'sec-memory',
+                    'sec-chat', 'sec-options'):
+            self.assertEqual(PAGE.count(f'id="{sec}"'), 1, sec)
+
     def test_state_counters_are_real(self):
         self.tenants.register("uiuser", "ui-pass-123")
         token = self.tenants.login("uiuser", "ui-pass-123")
