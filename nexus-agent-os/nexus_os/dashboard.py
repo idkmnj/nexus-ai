@@ -38,8 +38,35 @@ html,body{height:100%}
 body{font-family:system-ui;background:#070d1a;color:#eef;margin:0;padding:0;
 background-image:radial-gradient(900px 500px at 85% -10%,#1d2c5c33,transparent),
 radial-gradient(700px 500px at 0% 110%,#3b1d5c33,transparent)}
-.layout{display:grid;grid-template-columns:290px minmax(0,1fr) 350px;gap:0;
+.layout{display:grid;grid-template-columns:290px minmax(0,1fr) 350px;
+grid-template-rows:auto minmax(0,1fr);gap:0;
 align-items:stretch;max-width:none;margin:0;height:100vh;height:100dvh}
+/* Cat identity bridge: one top band spanning every column, visually
+   linking the right sidebar to the left inspector. */
+.bridge{grid-column:1/-1;position:relative;height:168px;overflow:hidden;flex:none;
+display:flex;align-items:center;justify-content:center;
+background:radial-gradient(620px 220px at 50% 0%,#3b2a7a55,transparent),
+linear-gradient(90deg,#0b1428,#111c33 50%,#0b1428);
+border-bottom:1px solid #3a4f8f}
+.bridge::before,.bridge::after{content:"";position:absolute;top:50%;height:2px;
+width:40%;z-index:1}
+.bridge::before{inset-inline-start:0;
+background:linear-gradient(90deg,transparent,#7c5cff)}
+.bridge::after{inset-inline-end:0;
+background:linear-gradient(90deg,#22d3ee,transparent)}
+.bridge-img{position:relative;z-index:2;height:100%;width:min(470px,58vw);
+object-fit:cover;object-position:center 30%;display:block;
+-webkit-mask-image:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent);
+mask-image:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent)}
+.bridge-label{position:absolute;top:50%;transform:translateY(-50%);z-index:3;
+background:rgba(10,20,40,.82);border:1px solid #3a4f8f;border-radius:999px;
+padding:7px 13px;color:#dbe6ff;font-size:.88em;white-space:nowrap;
+box-shadow:0 4px 18px #0007}
+.bridge-label.right{inset-inline-start:18px}
+.bridge-label.left{inset-inline-end:18px}
+.bridge-title{position:absolute;bottom:10px;inset-inline:0;z-index:3;
+text-align:center;font-weight:700;font-size:1.05em;color:#fff;
+text-shadow:0 2px 10px #000,0 0 18px #7c5cff88;pointer-events:none}
 .col{display:flex;flex-direction:column;gap:12px;min-width:0;overflow-y:auto;
 padding:14px;scrollbar-width:thin}
 .col.sidebar{background:#0b1428;border-inline-end:1px solid #26355a}
@@ -82,16 +109,26 @@ background:linear-gradient(transparent,rgba(5,10,24,.88));color:#fff}
 .counter b{display:block;font-size:1.35em;color:#fff}
 .counter span{color:#b9c6e8;font-size:.82em}
 @media(max-width:1180px){.layout{grid-template-columns:250px minmax(0,1fr)}
+.bridge{height:142px}
 .col.inspector{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));
 border-inline-start:0;border-top:1px solid #26355a}
 .layout{height:auto;min-height:100dvh}.col{overflow:visible}}
 @media(max-width:760px){.layout{display:flex;flex-direction:column;height:auto}
+.bridge{order:0;height:128px;width:100%}
+.bridge-img{width:100%}
+.bridge-label{display:none}
 .col{overflow:visible;padding:10px}
 .col.workspace{order:1}.col.sidebar{order:2;border-inline-end:0}
 .col.inspector{order:3;display:flex}
 .identity{min-height:170px}.topbar span{display:none}}
 </style>
 <div class="layout">
+<header class="bridge" aria-label="هوية NEXUS — حلقة وصل بين اللوحة اليمنى واليسرى">
+<span class="bridge-label right">🧭 التنقل والحساب</span>
+<img class="bridge-img" src="/assets/identity.jpg" alt="فتاة NEXUS مع القطتين">
+<span class="bridge-label left">🧬 الذاكرة والمفتش</span>
+<div class="bridge-title">🌌 NEXUS Agent OS</div>
+</header>
 <aside class="col sidebar">
 <div class="identity">
 <img src="/assets/identity.jpg" alt="هوية NEXUS">

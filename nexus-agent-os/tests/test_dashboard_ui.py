@@ -81,6 +81,25 @@ class DashboardUiTest(unittest.TestCase):
         self.assertLess(PAGE.index('id="sec-tree"'), PAGE.index('id="sec-provider"'))
         self.assertIn('grid-template-columns:290px minmax(0,1fr) 350px', PAGE)
 
+    def test_cat_bridge_spans_top_between_panels(self):
+        # Owner request: cat identity also on top, as a bridge linking
+        # the right sidebar and the left inspector across the page.
+        self.assertIn('class="bridge"', PAGE)
+        self.assertIn('class="bridge-img"', PAGE)
+        self.assertIn(".bridge{grid-column:1/-1", PAGE)
+        self.assertIn("grid-template-rows:auto minmax(0,1fr)", PAGE)
+        self.assertIn("bridge-label right", PAGE)
+        self.assertIn("bridge-label left", PAGE)
+        # Bridge sits above both side panels and the workspace.
+        self.assertLess(PAGE.index('class="bridge"'),
+                        PAGE.index('class="col sidebar"'))
+        self.assertLess(PAGE.index('class="bridge"'),
+                        PAGE.index('class="col workspace"'))
+        self.assertLess(PAGE.index('class="bridge"'),
+                        PAGE.index('class="col inspector"'))
+        # Sidebar identity card is kept as well ("فوق كمان").
+        self.assertGreaterEqual(PAGE.count("/assets/identity.jpg"), 3)
+
     def test_state_counters_are_real(self):
         self.tenants.register("uiuser", "ui-pass-123")
         token = self.tenants.login("uiuser", "ui-pass-123")
