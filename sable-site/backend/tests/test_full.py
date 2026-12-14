@@ -52,7 +52,9 @@ class FullTest(unittest.TestCase):
     def test_health_and_frontend(self):
         code, j = self.req("GET", "/api/health"); self.assertEqual(j["service"], "sable-code-full")
         with urllib.request.urlopen("http://127.0.0.1:8877/") as r:
-            self.assertIn("Sable Code", r.read().decode())
+            body = r.read().decode()
+        # Code UI locally, standalone Agent UI in the deploy package.
+        self.assertTrue("Sable Code" in body or "Sable Agent" in body)
 
     def test_auto_mode(self):
         code, j = self.req("POST", "/api/permissions/evaluate", {"tool": "Write", "value": "a.py", "mode": "auto"})

@@ -16,7 +16,11 @@ def test_linked_counts():
             "playwright-browser", "hyperframes-video",
             "ruff-code-review", "hypothesis-property-testing",
             "trafilatura-research-extraction", "sqlite-vec-memory"} <= names
-    assert data["external_meta"]["external_total"] == len(data["external"]) > 100
+    # External entries shadowed by a local skill of the same name are not
+    # listed twice (conflict prevention), so listed <= indexed total.
+    assert data["external_meta"]["external_total"] >= len(data["external"]) > 100
+    _local = {s["name"].lower() for s in data["local"]}
+    assert not (_local & {s["name"].lower() for s in data["external"]})
     assert not any(s["blocked"] and s["enabled"] for s in data["skills"])
     print("linked", len(data["local"]), "local +", len(data["external"]), "external")
 

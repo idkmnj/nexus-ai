@@ -30,7 +30,7 @@ s, j, _ = call("GET", "/api/memory"); check("no-login blocked", s == 401, str(s)
 # register + cookie flags
 s, j, ck = call("POST", "/api/auth/register", {"email": a, "password": PW})
 check("register", s == 201 and j.get("email") == a, str(s))
-check("cookie HttpOnly+SameSite", "HttpOnly" in ck and "SameSite=Lax" in ck, ck.split(";")[1] if ";" in ck else "")
+check("cookie HttpOnly+SameSite", "HttpOnly" in ck and "SameSite=Strict" in ck, ck.split(";")[1] if ";" in ck else "")
 cookie_a = ck.split(";")[0]
 s, j, _ = call("GET", "/api/auth/me", cookie=cookie_a); check("me with session", s == 200 and j["email"] == a)
 # duplicate email: generic, no existence leak

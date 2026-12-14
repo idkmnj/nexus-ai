@@ -2,7 +2,7 @@
 Run: python3 -m unittest tests.test_groq_models -v  (from backend/)"""
 import tempfile, unittest
 from pathlib import Path
-from modules import db, providers, prefs
+from modules import db, providers, prefs, security
 
 class GroqModels(unittest.TestCase):
     @classmethod
@@ -49,6 +49,7 @@ class GroqInvokeAllCategories(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.tmp = tempfile.TemporaryDirectory()
+        security.init_secret(Path(cls.tmp.name))  # session keys are encrypted
         db.init(Path(cls.tmp.name))
         providers.save("carol@example.com", {"type": "groq", "name": "groq",
             "model": "openai/gpt-oss-120b", "api_key": "test-key-not-real",

@@ -69,7 +69,7 @@ class CompetitorGapsTest(unittest.TestCase):
             "INSERT INTO providers(user_id,type,name,model,api_key_enc,"
             "usage_prompt_tokens,usage_completion_tokens,usage_requests,"
             "created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)",
-            ("u1", "openai", "mine", "m1", security.encrypt("sk-testsecret123"),
+            ("u1", "openai", "mine", "m1", security.encrypt("u1", "provider-key", "sk-testsecret123", "mine"),
              10, 4, 2, db.now(), db.now()))
         report = doctor.run("u1", self.ws, frontend_dir=self.tmp)
         names = {c["name"]: c["status"] for c in report["checks"]}
