@@ -24,6 +24,11 @@ def list_or_read(workspace: Path, rel: str):
             entries.append({"name": child.name, "path": str(child.relative_to(workspace.resolve())),
                             "is_dir": child.is_dir(), "size": child.stat().st_size if child.is_file() else None})
         return {"path": rel or ".", "is_dir": True, "entries": entries}
+    size = p.stat().st_size
+    if size > MAX_BYTES:  # never load an unbounded file into memory/JSON
+        return {"path": rel, "is_dir": False, "size": size, "content": None,
+                "content_base64": None, "too_large": True,
+                "note": f"file exceeds {MAX_BYTES // (1024*1024)}MB inline limit; use download"}
     data = p.read_bytes()
     try: content = data.decode("utf-8")
     except UnicodeDecodeError: content = None
@@ -46,6 +51,41 @@ def write(user, workspace: Path, rel: str, content: str):
                        "checkpoint_id": ck["id"] if ck else None},
             "diff_summary": {"added": preview["added"], "removed": preview["removed"]}}
 
+def edit(user, workspace: Path, rel: str, old_text: str, new_text: str,
+         replace_all: bool = False):
+    """Surgical exact-match edit (competitor Edit-tool pattern, original code).
+
+    Whole-file write was Sable's only edit path, which risks clobbering and
+    wastes model tokens. This replaces an exact snippet: zero matches or an
+    ambiguous multi-match (without replace_all) writes nothing. Checkpoint
+    and diff summary mirror write()."""
+    p = safe_path(workspace, rel)
+    if not p.is_file():
+        raise FileNotFoundError(rel)
+    if not old_text:
+        raise ValueError("old_text required")
+    if len(str(new_text).encode()) > MAX_BYTES:
+        raise ValueError("new_text too large (10MB max)")
+    content = p.read_text(encoding="utf-8")  # binary raises UnicodeDecodeError
+    count = content.count(old_text)
+    if count == 0:
+        raise ValueError("old_text not found; nothing written")
+    if count > 1 and not replace_all:
+        raise ValueError(
+            f"old_text matches {count} places; add context or replace_all=true")
+    updated = content.replace(old_text, str(new_text)) if replace_all \
+        else content.replace(old_text, str(new_text), 1)
+    preview = checkpoints.diff(workspace, rel, updated)
+    ck = checkpoints.snapshot(user, workspace, rel, label="edit") \
+        if checkpoints_enabled(user) else None
+    p.write_text(updated, encoding="utf-8")
+    db.audit(user, "file.edit", f"{rel} ({count} match)")
+    return {"path": rel, "edited": True, "replacements": count if replace_all else 1,
+            "checkpoint_id": ck["id"] if ck else None,
+            "diff_summary": {"added": preview["added"],
+                             "removed": preview["removed"]}}
+
+
 def upload(user, workspace: Path, rel: str, data: bytes):
     if len(data) > MAX_BYTES: raise ValueError("file too large (10MB max)")
     p = safe_path(workspace, rel)
@@ -59,4 +99,6 @@ def upload(user, workspace: Path, rel: str, data: bytes):
 def download(workspace: Path, rel: str):
     p = safe_path(workspace, rel)
     if not p.is_file(): raise FileNotFoundError(rel)
+    if p.stat().st_size > 50 * 1024 * 1024:
+        raise ValueError("file too large to download inline (50MB max)")
     return p.read_bytes(), mimetypes.guess_type(p.name)[0] or "application/octet-stream", p.name

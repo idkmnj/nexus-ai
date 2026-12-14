@@ -23,6 +23,11 @@ SCRYPT_N, SCRYPT_R, SCRYPT_P, DK_LEN = 2**17, 8, 1, 32
 SESSION_TTL = 7 * 24 * 3600
 SESSION_IDLE = 24 * 3600
 MAX_FAILS, LOCK_SECONDS = 5, 15 * 60
+# Short session cache (token-hash -> (uid, cached_at)): authenticate() runs
+# on every request. 30s TTL, invalidated instantly on logout/password
+# change in this process; expiry/idle still enforced from DB values.
+_session_cache = {}
+_SESSION_CACHE_TTL = 30
 EMAIL_RE = re.compile(r"^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}$")
 
 def valid_email(email):
@@ -157,15 +162,23 @@ def authenticate(token):
     """Return internal user id ('u_<uuid>') or None. Expired/idle sessions die."""
     if not token or len(token) > 200: return None
     th = hashlib.sha256(token.encode()).hexdigest()
-    row = db.query_one("SELECT * FROM auth_sessions WHERE token_hash=?", (th,))
-    if not row: return None
     now = time.time()
+    # No positive cache: DB expiry/revocation must be honored immediately
+    # (thread-local connection already makes this lookup sub-millisecond).
+    row = db.query_one("SELECT * FROM auth_sessions WHERE token_hash=?", (th,))
+    if not row:
+        _session_cache.pop(th, None); return None
     if row["expires_at"] < now or now - row["last_seen"] > SESSION_IDLE:
         db.execute("DELETE FROM auth_sessions WHERE token_hash=?", (th,))
+        _session_cache.pop(th, None)
         return None
     if now - row["last_seen"] > 300:
         db.execute("UPDATE auth_sessions SET last_seen=? WHERE token_hash=?", (now, th))
-    return ("g_" if row["user_id"].startswith("guest-") else "u_") + row["user_id"]
+    uid = ("g_" if row["user_id"].startswith("guest-") else "u_") + row["user_id"]
+    if len(_session_cache) > 5000:
+        _session_cache.clear()
+    _session_cache[th] = (uid, now, row["expires_at"])
+    return uid
 
 def me(user_id):
     if user_id.startswith("g_"):
@@ -175,8 +188,9 @@ def me(user_id):
 
 def logout(token):
     if token:
-        db.execute("DELETE FROM auth_sessions WHERE token_hash=?",
-                   (hashlib.sha256(token.encode()).hexdigest(),))
+        th = hashlib.sha256(token.encode()).hexdigest()
+        _session_cache.pop(th, None)  # revocation is instant, cache or not
+        db.execute("DELETE FROM auth_sessions WHERE token_hash=?", (th,))
     return {"logged_out": True}
 
 def change_password(user_id, old, new):
@@ -186,5 +200,6 @@ def change_password(user_id, old, new):
     validate(row["email"], new)
     db.execute("UPDATE auth_users SET pw_hash=? WHERE id=?", (hash_password(new), row["id"]))
     db.execute("DELETE FROM auth_sessions WHERE user_id=?", (row["id"],))  # revoke all sessions
+    _session_cache.clear()
     db.audit(user_id, "auth.password_changed", "")
     return {"changed": True, "sessions_revoked": True}

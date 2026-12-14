@@ -9,7 +9,7 @@ actions always need visible approval, blocked skills stay locked, keys
 never leave the session/encrypted store, guests stay limited.
 """
 import json
-from . import db
+from . import db, i18n
 
 DEFAULTS = {
  "api_mode": "limited",          # limited | unlimited (within fixed safety)
@@ -18,7 +18,8 @@ DEFAULTS = {
  "temperature": 0.7,
  "routing": "api_first",         # api_first | colab_first | local_only
  "approvals": "sensitive",       # sensitive | always  (never 'off' for sensitive)
- "language": "ar-IQ",
+ "language": "ar-IQ",          # BCP-47; ar/en first-class, others stored + model instruction
+ "timezone": "Asia/Baghdad",   # IANA zone for display; storage always UTC
  "call_personality": "playful",  # playful | calm | strict
  "default_provider": "",
  "default_model": "",
@@ -54,7 +55,13 @@ def save(user, body):
             lo, hi = _RANGES[k]
             v = type(DEFAULTS[k])(v)
             if not lo <= v <= hi: raise ValueError(f"{k} must be {lo}..{hi}")
-        if k in ("language", "default_provider", "default_model"):
+        if k == "language":
+            v = i18n.normalize_locale(v)
+        elif k == "timezone":
+            if not i18n.valid_timezone(str(v)):
+                raise ValueError(f"unknown IANA timezone: {v} (example: Asia/Baghdad, Europe/London, UTC)")
+            v = str(v)
+        elif k in ("default_provider", "default_model"):
             v = str(v)[:80]
         prefs[k] = v
     db.execute("INSERT INTO settings(user_id,key,value) VALUES(?,?,?) "

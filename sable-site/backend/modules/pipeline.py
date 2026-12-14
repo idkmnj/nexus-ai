@@ -6,9 +6,9 @@ previous agent's output and fixes before handing on. Works with no external mode
 self-correction retry on QA failure). With Colab/API configured (or use_model),
 each role also consults the routed model (Colab heavy / Ollama light+coding,
 instant fallback, routing reason recorded per step)."""
-import ast, hashlib, re, subprocess, sys
+import ast, hashlib, os, re, subprocess, sys, time
 from pathlib import Path
-from . import db, memory, skills, checkpoints, intelligence
+from . import db, memory, skills, checkpoints, intelligence, sable_next
 from .curated import for_role as curated_for_role
 from . import files as files_mod
 from .providers import routed_chat, ProviderError, colab_configured, api_providers
@@ -60,6 +60,8 @@ def run_pipeline(user, workspace: Path, body):
     if not task: raise ValueError("task required")
     use_model = bool(body.get("use_model")) or bool(body.get("provider")) or colab_configured(user) or bool(api_providers(user))
     steps, prev_output = [], ""
+    _t_start = time.perf_counter()
+    _step_t = [time.perf_counter()]
     ctx = {"task": task, "dir": f"pipeline/{_slug(task)}", "fixes": []}
 
     chosen = skills.select_for_task(user, task, limit=3)
@@ -69,7 +71,11 @@ def run_pipeline(user, workspace: Path, body):
         entry = {"agent": agent, "name_ar": dict(ROLES)[agent], "status": status,
                  "review_of_previous": review, "summary": summary, "output": str(output)[:4000],
                  "engine": engine, "routing_reason": routing, "fixes": fixes or [],
-                 "skills": [s["name"] for s in curated_for_role(agent, chosen)]}
+                 "skills": [s["name"] for s in curated_for_role(agent, chosen)],
+                 "sable_next_tools": sable_next.tools_for_role(
+                     agent, [c["name"] for c in chosen])}
+        entry["duration_ms"] = round((time.perf_counter() - _step_t[0]) * 1000, 1)
+        _step_t[0] = time.perf_counter()
         steps.append(entry); prev_output = str(output)
         return entry
 
@@ -153,6 +159,15 @@ def run_pipeline(user, workspace: Path, body):
                     fixes += [f"ruff:{f['code']}@{f['line']}" for f in ruff["findings"][:10]]
                 except Exception as exc:
                     ruff_note = f"Ruff تعذر ({exc})"
+            if any(c["name"] == "ast-grep-structural" for c in chosen):
+                try:
+                    sg = sable_next.run(user, workspace,
+                        {"tool": "ast-grep", "role": "code_reviewer", "approved": True,
+                         "pattern": "print($ARG)", "lang": "py",
+                         "path": f"{ctx['dir']}/solution.py"})
+                    ruff_note += f"؛ ast-grep print(): exit={sg['exit_code']} {sg['output'][:200]}"
+                except Exception as exc:
+                    ruff_note += f"؛ ast-grep تعذر ({exc})"
             review_out = f"فحص AST: الكود سليم نحوياً. {ruff_note}. إصلاحات: {fixes or 'لا إصلاحات لازمة'}.\n{source}"
         except SyntaxError as e:
             review_out = f"خطأ نحوي عند السطر {e.lineno}: {e.msg} — يُعاد للمبرمج في حلقة التصحيح الذاتي."
@@ -166,7 +181,7 @@ def run_pipeline(user, workspace: Path, body):
     # 6 Security auditor (scans actual files)
     findings = []
     for f in (workspace / ctx["dir"]).glob("*"):
-        if f.is_file():
+        if f.is_file() and f.stat().st_size <= 512 * 1024:
             text = f.read_text(encoding="utf-8", errors="replace")
             for pat in _DANGEROUS:
                 if pat in text: findings.append(f"{f.name}: نمط خطر {pat}")
@@ -179,8 +194,15 @@ def run_pipeline(user, workspace: Path, body):
     if coding:
         while attempts < 3:
             attempts += 1
-            proc = subprocess.run([sys.executable, "test_solution.py"], cwd=str(workspace / ctx["dir"]),
-                                  capture_output=True, text=True, timeout=15)
+            safe_env = {k: os.environ[k] for k in ("PATH", "LANG", "LC_ALL", "SYSTEMROOT")
+                        if k in os.environ}
+            safe_env["PYTHONDONTWRITEBYTECODE"] = "1"
+            try:
+                proc = subprocess.run([sys.executable, "test_solution.py"], cwd=str(workspace / ctx["dir"]),
+                                      capture_output=True, text=True, timeout=15, env=safe_env)
+            except subprocess.TimeoutExpired:
+                class _P: returncode, stdout, stderr = 124, "", "QA timeout after 15s"
+                proc = _P()
             if proc.returncode == 0:
                 qa_out = f"تشغيل فعلي للاختبار (محاولة {attempts}): exit=0، {proc.stdout.strip()}"
                 if any(c["name"] == "hypothesis-property-testing" for c in chosen):
@@ -194,6 +216,8 @@ def run_pipeline(user, workspace: Path, body):
                         qa_out += f"؛ Hypothesis تعذر ({exc})"
                 break
             qa_out = f"فشل الاختبار (محاولة {attempts}): {(proc.stdout + proc.stderr)[:500]}"
+            if proc.returncode == 124:
+                qa_status = "failed"; break  # timeout: do not loop regenerating
             # self-correction: regenerate clean code from pattern and retry
             _, clean_code, _ = _code_for_task(task)
             files_mod.write(user, workspace, f"{ctx['dir']}/solution.py", clean_code)
@@ -221,6 +245,15 @@ def run_pipeline(user, workspace: Path, body):
     m, eng, why = model_consult("coordinator", "Fill any gap and give final delivery summary.")
     step("coordinator", f"راجعت كل المراحل الثماني؛ نواقص: {gaps or 'لا شيء'}.", final, m or final,
          status="done" if qa_status == "done" else "warning", engine=eng, routing=why)
-    db.audit(user, "pipeline.run", f"task={task[:120]} qa={qa_status} model={use_model}")
+    total_ms = round((time.perf_counter() - _t_start) * 1000, 1)
+    out_dir = workspace / ctx["dir"]
+    self_check = {"agents_completed": len(steps), "agents_expected": 9,
+                  "all_reviewed_previous": all(s["review_of_previous"] for s in steps),
+                  "files_exist": out_dir.is_dir() and any(out_dir.iterdir()),
+                  "qa_status": qa_status, "skills_within_limit": len(chosen) <= 3,
+                  "total_ms": total_ms}
+    db.audit(user, "pipeline.run",
+             f"task={task[:120]} qa={qa_status} model={use_model} ms={total_ms} fixes={len(ctx['fixes'])}")
     return {"task": task, "steps": steps, "reply": final, "qa_status": qa_status,
-            "files_dir": ctx["dir"], "skills_used": chosen, "agents": [r[0] for r in ROLES]}
+            "files_dir": ctx["dir"], "skills_used": chosen, "agents": [r[0] for r in ROLES],
+            "self_check": self_check, "duration_ms": total_ms}

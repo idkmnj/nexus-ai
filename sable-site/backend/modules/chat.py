@@ -3,10 +3,12 @@
 Team selection delegates to the 9-agent pipeline."""
 import re
 from pathlib import Path
-from . import agents, memory, skills, project, hooks, checkpoints, permissions, powertools
+from . import agents, memory, skills, project, hooks, checkpoints, permissions, powertools, codesearch, doctor
 from . import files as files_mod
 from .terminal import run as term_run, TerminalError
-from .providers import routed_chat, ProviderError
+from .providers import routed_chat, ProviderError, api_providers, colab_configured
+from . import i18n, prefs as prefs_mod
+from .security import redact
 from .pipeline import run_pipeline
 
 def _plan(message, agent):
@@ -31,7 +33,11 @@ def _tools(user, workspace, message, body, progress):
             results.append({"tool": "file_read", "path": m.group(1), "content": (data.get("content") or "")[:3000]})
             progress.append({"event": "tool_done", "tool": "file_read"})
         m = re.search(r"(?:اكتب ملف|write file|أنشئ ملف|انشئ ملف)\s+([\w\-./]+)\s*[:：]\s*(.+)", message, re.S)
-        if m:
+        if m and user.startswith("g_"):
+            results.append({"tool": "file_write", "status": "guest_limited",
+                            "error": "وضع الضيف: كتابة الملفات تحتاج حساباً بالإيميل."})
+            progress.append({"event": "tool_done", "tool": "file_write"})
+        elif m:
             results.append({"tool": "file_write", **files_mod.write(user, workspace, m.group(1), m.group(2).strip())})
             progress.append({"event": "tool_done", "tool": "file_write"})
         if any(k in low for k in ("تذكر", "remember", "احفظ في الذاكرة")):
@@ -49,6 +55,8 @@ def _tools(user, workspace, message, body, progress):
         m = re.search(r"(?:شغّل|شغل أمر|run command|terminal|ترمنال)\s*[:：]?\s*(.+)", message)
         if m:
             try:
+                if user.startswith("g_"):
+                    raise TerminalError("guest_limited", "وضع الضيف: الترمنال يحتاج حساباً بالإيميل.")
                 results.append({"tool": "terminal", **term_run(user, workspace, m.group(1).strip(), bool(body.get("approved")))})
             except TerminalError as e:
                 results.append({"tool": "terminal", "status": e.code, "error": str(e),
@@ -101,7 +109,8 @@ def _safe_arithmetic(expr):
 SLASH_HELP = ("أوامر Sable: /help مساعدة · /plan <مهمة> خطة قراءة فقط بلا تنفيذ · "
               "/init إنشاء SABLE.md · /context ملفات السياق المحملة · /memory [بحث] الذاكرة · "
               "/skills المهارات · /find-skills <طلب> اختيار مهارة وتطبيقها · /agents الوكلاء · /permissions الصلاحيات والوضع · "
-              "/checkpoints نقاط الاسترجاع · /compact ضغط ذاكرة العمل · /clear مسح ذاكرة العمل (بموافقة)")
+              "/checkpoints نقاط الاسترجاع · /compact ضغط ذاكرة العمل · /clear مسح ذاكرة العمل (بموافقة) · "
+              "/doctor تشخيص الإعداد · /usage استهلاك المزودين · /grep <نمط> بحث بالكود · /glob <نمط> بحث ملفات")
 
 def _slash(user, workspace, message, body):
     """Deterministic slash commands (original Sable). Returns dict or None."""
@@ -171,6 +180,32 @@ def _slash(user, workspace, message, body):
         for i in items:
             memory.delete(user, i["id"])
         return {**base, "reply": f"مسحت {len(items)} عنصر من ذاكرة العمل فقط؛ الذاكرة الدلالية وSABLE.md باقية."}
+    if cmd == "doctor":
+        r = doctor.run(user, workspace)
+        lines = [f"تشخيص Sable: {r['summary']['ok']} سليم · {r['summary']['warn']} تنبيه · {r['summary']['fail']} عطل (قراءة فقط، لا إصلاح تلقائي)"]
+        for c in r["checks"]:
+            mark = {"ok": "✓", "warn": "!", "fail": "✗"}[c["status"]]
+            lines.append(f"{mark} {c['name']}: {c['detail']}" + (f" — {c['fix']}" if c["fix"] else ""))
+        return {**base, "reply": "\n".join(lines), "doctor": r}
+    if cmd in ("usage", "cost"):
+        u = doctor.usage(user)
+        lines = [f"استهلاك مسجل محلياً: {u['totals']['requests']} طلب · {u['totals']['prompt_tokens']} توكن إدخال · {u['totals']['completion_tokens']} توكن إخراج (بلا تقدير أسعار)"]
+        lines += [f"- {p['name']} ({p['model']}): {p['requests']} طلب" for p in u["providers"]]
+        return {**base, "reply": "\n".join(lines), "usage_report": u}
+    if cmd == "grep":
+        if not arg:
+            return {**base, "reply": "اكتب نمط البحث، مثال: /grep def chat"}
+        r = codesearch.grep(workspace, arg)
+        lines = [f"{r['count']} نتيجة في {r['files_scanned']} ملف" + (" (مقتطعة)" if r["truncated"] else "") + ":"]
+        lines += [f"{m['path']}:{m['line']}: {m['text']}" for m in r["matches"][:30]]
+        return {**base, "reply": "\n".join(lines), "tools": [{"tool": "grep", **r}]}
+    if cmd == "glob":
+        if not arg:
+            return {**base, "reply": "اكتب نمط الملفات، مثال: /glob **/*.py"}
+        r = codesearch.glob(workspace, arg)
+        lines = [f"{r['count']} ملف" + (" (مقتطعة)" if r["truncated"] else "") + ":"]
+        lines += [f"- {f['path']} ({f['size']}B)" for f in r["files"][:30]]
+        return {**base, "reply": "\n".join(lines), "tools": [{"tool": "glob", **r}]}
     if cmd == "plan":
         return _plan_reply(user, workspace, arg or "مهمة بلا وصف", body, base)
     return {**base, "reply": f"أمر غير معروف /{cmd}. {SLASH_HELP}"}
@@ -192,9 +227,42 @@ def _plan_reply(user, workspace, task, body, base=None):
            "usage": None, "review": {"checked": True, "read_only": True}, "skills_used": []}
     return out
 
+MAX_MESSAGE_CHARS = 32000
+MAX_SYSTEM_CHARS = 16000
+
+def compress_context(system, budget=MAX_SYSTEM_CHARS):
+    """Context compression: keep head (identity/instructions) + tail
+    (freshest memory/skills), fold the middle with an honest marker."""
+    if len(system) <= budget:
+        return system, False
+    head, tail = system[:budget * 2 // 3], system[-budget // 3:]
+    folded = len(system) - len(head) - len(tail)
+    return (head + f"\n[context compressed: {folded} chars folded]\n" + tail), True
+
+def _locale_tz(user, body):
+    p = prefs_mod.get(user)
+    locale = i18n.normalize_locale(body.get("locale") or p.get("language"))
+    tz = i18n.normalize_timezone(body.get("timezone") or p.get("timezone"))
+    return locale, tz
+
+def _self_check(reply, tool_results):
+    """Verify before delivery: non-empty, no secret-shaped text leaks,
+    tool errors surfaced. Returns (clean_reply, review_dict)."""
+    clean = redact(reply or "")
+    checks = {"non_empty": bool(clean.strip()),
+              "secrets_redacted": clean != (reply or ""),
+              "tools_ok": all(r.get("status") != "error" for r in tool_results)}
+    if not checks["non_empty"]:
+        clean = "تعذر توليد رد هذه المرة؛ حاول مرة ثانية أو بدّل المحرك من المزودين."
+    return clean, {"checked": True, **checks,
+                   "note": "تحقق ذاتي قبل التسليم: رد غير فارغ، لا أسرار، أخطاء الأدوات تُسترد ولا توقف الرد."}
+
 def chat(user, workspace: Path, body):
     message = str(body.get("message") or "").strip()
     if not message: raise ValueError("message required")
+    if len(message) > MAX_MESSAGE_CHARS:
+        raise ValueError(f"message too long ({MAX_MESSAGE_CHARS} chars max); split it or attach a file")
+    locale, tz_name = _locale_tz(user, body)
     hooks.run_hooks(user, workspace, "UserPromptSubmit", {"message": message[:500]})
     slash = _slash(user, workspace, message, body)
     if slash is not None:
@@ -210,8 +278,11 @@ def chat(user, workspace: Path, body):
                 "plan": [{"step": s["agent"], "detail": s["summary"]} for s in result["steps"]],
                 "tools": [], "review": {"qa_status": result["qa_status"], "files_dir": result["files_dir"]},
                 "skills_used": result["skills_used"]}
-    if re.fullmatch(r"(مرحبا|هلا|هاي|السلام عليكم|hi|hello|hey)[!. ]*", message.strip(), re.I):
-        reply = "هلا بيك! أنا Sable، شنو نبني اليوم؟"
+    if re.fullmatch(r"(مرحبا|هلا|هاي|السلام عليكم|hi|hello|hey)[!. ]*", message.strip(), re.I) \
+            and not body.get("provider") and not api_providers(user) and not colab_configured(user):
+        reply = i18n.t("greeting", locale)
+        memory.create(user, {"title": "chat", "layer": "working",
+                             "content": f"User: {message[:300]}\nSable: {reply[:300]}"})
         hooks.run_hooks(user, workspace, "Stop", {"greeting": True})
         return {"reply": reply, "agent": "Sable", "plan": [], "progress": [{"event": "greeting"}],
                 "tools": [], "routing": [{"engine": "local-rules", "status": "ok",
@@ -263,6 +334,13 @@ def chat(user, workspace: Path, body):
     if chosen_skills:
         system += "\nSelected skills for this task (max 3):\n" + "\n".join(
             f"- {s['name']}: {s.get('instructions', '')[:240]}" for s in chosen_skills[:3])
+    if body.get("system_extra"):
+        system += "\nClient system instruction:\n" + str(body["system_extra"])[:4000]
+    now = i18n.now_in(tz_name)
+    system += (f"\nReply language/locale: {locale} (direction {i18n.direction(locale)}). "
+               f"User timezone: {tz_name}; local time now: {now['local']} "
+               f"(UTC {now['utc']}). Storage timestamps are UTC.")
+    system, ctx_compressed = compress_context(system)
     context = ""
     if tool_results:
         context = "\n\nTool results:\n" + "\n".join(str(r)[:1000] for r in tool_results)
@@ -282,12 +360,13 @@ def chat(user, workspace: Path, body):
                      f"فأرد بالقواعد المحلية. طلبك: {message}\n"
                      "أستطيع فوراً: قراءة/كتابة ملفات، حفظ/بحث ذاكرة، ترمنال بموافقتك، أو خط الوكلاء التسعة (team). "
                      "لربط عقل أقوى: أدخل مفتاح API بنفسك في المزودين، أو رابط+توكن Colab، أو شغّل Ollama.")
-    review = {"checked": True, "tools_ok": all(r.get("status") != "error" for r in tool_results),
-              "note": "تمت مراجعة المخرجات ونتائج الأدوات قبل التسليم؛ أخطاء الأدوات تُسترد ولا توقف الرد."}
+    reply, review = _self_check(reply, tool_results)
+    review["context_compressed"] = ctx_compressed
     memory.create(user, {"title": "chat", "layer": "working", "content": f"User: {message[:300]}\nSable: {reply[:300]}"})
     facts = memory.extract_facts(user, message)
     hooks.run_hooks(user, workspace, "Stop", {"agent": agent["name"]})
     return {"reply": reply, "agent": agent["name"], "plan": plan, "progress": progress,
             "tools": tool_results, "routing": routing, "usage": usage, "review": review,
             "collaboration": collab, "skills_used": chosen_skills, "facts_learned": facts,
-            "context_files": ctx["files"], "mode": body.get("mode") or permissions.get_state(user)["mode"]}
+            "context_files": ctx["files"], "mode": body.get("mode") or permissions.get_state(user)["mode"],
+            "locale": locale, "direction": i18n.direction(locale), "timezone": tz_name}

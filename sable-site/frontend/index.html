@@ -21,10 +21,12 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 -->
 <!doctype html>
-<html lang="en">
+<html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d0f12">
+<meta name="description" content="Sable Agent — nine agents, skills, memory, approvals. Arabic/English. © 2026 Redz">
 <title>Sable Agent</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -107,7 +109,7 @@ main{flex:1;display:flex;flex-direction:column;min-width:0;background:var(--pane
 /* ---------- voice call: white cute capsule, video style, desktop only ---------- */
 .call-btn{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;border:1px solid #ffd6e7;background:#fff0f6;color:#ff5c9e;cursor:pointer;font-size:14px;flex:0 0 30px}
 .call-btn:hover{background:#ffe3ef}
-@media(max-width:900px){.call-btn{display:none}}
+/* call button stays on mobile (white cute call, every screen) */
 #callOverlay{position:fixed;inset:0;z-index:60;display:none;background:#ffffff;background-image:radial-gradient(520px 340px at 18% 12%,#fff3d6 0%,transparent 65%),radial-gradient(560px 380px at 84% 16%,#ffe9f3 0%,transparent 65%),radial-gradient(640px 420px at 50% 96%,#e7f6ff 0%,transparent 65%);flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:inherit}
 #callOverlay.open{display:flex}
 .call-title{color:#3a3340;font-size:23px;font-weight:700;letter-spacing:.01em}
@@ -302,8 +304,8 @@ function md(t){
     .replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>')
     .split(/\n{2,}/).map(p=>p.startsWith('<pre>')?p:'<p>'+p.replace(/\n/g,'<br>')+'</p>').join('');
 }
-function addUser(t){const d=document.createElement('div');d.className='msg-user';d.textContent=t;chat.appendChild(d);chat.scrollTop=chat.scrollHeight;}
-function addAgent(html){const d=document.createElement('div');d.className='msg-agent';d.innerHTML=html;chat.appendChild(d);chat.scrollTop=chat.scrollHeight;return d;}
+function addUser(t){const d=document.createElement('div');d.className='msg-user';d.dir='auto';d.textContent=t;chat.appendChild(d);chat.scrollTop=chat.scrollHeight;}
+function addAgent(html){const d=document.createElement('div');d.className='msg-agent';d.dir='auto';d.innerHTML=html;chat.appendChild(d);chat.scrollTop=chat.scrollHeight;return d;}
 async function send(){
   const t=input.value.trim(); if(!t)return;
   input.value=''; addUser(t); sendBtn.disabled=true;
@@ -422,7 +424,7 @@ function startRec(){const SR=window.SpeechRecognition||window.webkitSpeechRecogn
     if(e.error==='not-allowed'){caption.textContent='أحتاج إذن المايك حتى أسمعك. فعّله من المتصفح وارجع.';setMood('scold');}};
   rec.onend=()=>{if(listening&&!speaking)startRec();};
   try{rec.start()}catch(e){}}
-document.getElementById('callBtn').onclick=()=>{overlay.classList.add('open');setMood('happy');
+document.getElementById('callBtn').onclick=()=>{overlay.classList.add('open');window.__sableFrameStart&&window.__sableFrameStart();setMood('happy');
   speak('هلا بيك! أنا سابل، اضغط المايك وكلمني، أنفذ كلشي تريده وبلا ما أستهلك أي API.','happy');};
 document.getElementById('callHang').onclick=()=>{overlay.classList.remove('open');listening=false;
   if(rec)try{rec.stop()}catch(e){} if('speechSynthesis'in window)speechSynthesis.cancel();speaking=false;};
@@ -450,11 +452,12 @@ function frame(now){const t=(now-t0)/1000;
     mouth.style.height=(speaking?6+talk:Math.min(base,24))+'px';
     mouth.style.width=(mood==='surprise'?24:mood==='scold'||mood==='angry'?30:38)+'px';
     mouth.style.borderRadius=(mood==='sad'||mood==='cry')?'40px 40px 8px 8px':'0 0 40px 40px';
-  }
+  }else{rafOn=false;return;}
   requestAnimationFrame(frame);}
-requestAnimationFrame(frame);
+let rafOn=false;
+window.__sableFrameStart=function(){if(!rafOn){rafOn=true;requestAnimationFrame(frame);}};
 const q=new URLSearchParams(location.search);
-if(q.get('call')==='1'){overlay.classList.add('open');setMood(q.get('mood')||'happy');
+if(q.get('call')==='1'){overlay.classList.add('open');window.__sableFrameStart&&window.__sableFrameStart();setMood(q.get('mood')||'happy');
   caption.textContent=q.get('caption')||'هلا بيك! أنا أسمعك وأنفذ، وبلا استهلاك API.';
   if(q.get('speaking')==='1')speaking=true;}
 
@@ -707,16 +710,17 @@ async function load(reset){if(loading)return;loading=true;
   let j=catCache.get(u);
   if(!j){const r=await fetch(u);j=await r.json();if(catCache.size>60)catCache.clear();catCache.set(u,j);}
   pages=j.pages||1;
-  meta.textContent=`${j.models_total} نموذجاً · ${j.tools_total} أداة · النتائج ${j.total} · صفحة ${j.page}/${pages}`;
+  const _loc=document.documentElement.lang==='en'?'en-US':'ar-IQ',_n=v=>Number(v||0).toLocaleString(_loc);
+  meta.textContent=document.documentElement.lang==='en'?`${_n(j.models_total)} models · ${_n(j.tools_total)} tools · ${_n(j.total)} results · page ${_n(j.page)}/${_n(pages)}`:`${_n(j.models_total)} نموذجاً · ${_n(j.tools_total)} أداة · النتائج ${_n(j.total)} · صفحة ${_n(j.page)}/${_n(pages)}`;
   const rows=(j.items||[]).map(i=>`<button class="mp-row" data-prov="${esc(i.provider)}" data-model="${esc(i.model)}" data-kind="${esc(i.kind)}" data-name="${esc(i.name)}">
-   <span class="mp-badge" style="background:${esc(i.bg)}">${(window.sableIcons||{})[i.provider]||esc(i.glyph)}</span>
+   <span class="mp-badge" style="background:${esc(i.bg)}">${(window.sableIcons||{})[({deepseek:'deepseek',openai:'openai',google:'gemini',anthropic:'anthropic',groq:'groq',mistral:'mistral',ollama:'ollama'})[String(i.company||'').toLowerCase()]||i.provider]||esc(i.glyph)}</span>
    <span class="mp-meta"><span class="mp-name">${esc(i.name)}</span>
    <div class="mp-model">${esc(i.company)} · ${esc(i.model)}${i.description?' · '+esc(i.description):''}</div></span>
    <span class="mp-status ${i.key_required?'':'live'}">${i.kind==='tool'?'أداة':(i.free?'مجاني':'بمفتاحك')}</span></button>`).join('');
-  list.innerHTML=reset?rows:list.innerHTML+rows;
+  list.innerHTML=reset?(rows||'<div class="state"><div class="mark">⌕</div>لا نتائج مطابقة — جرّب كلمة ثانية أو مزوداً آخر. / No matches — try another term or provider.</div>'):list.innerHTML+rows;
   list.querySelectorAll('[data-model]').forEach(b=>b.onclick=()=>pick(b));
   more.style.display=page<pages?'flex':'none';
- }catch(e){meta.textContent='تعذر تحميل الكتالوج'}loading=false}
+ }catch(e){meta.textContent='تعذر تحميل الكتالوج / Catalog failed to load';if(reset){list.innerHTML='<div class="state err"><div class="mark">⚠</div>تعذر تحميل الكتالوج. تأكد أن سيرفر Sable شغال.<div style="margin-top:12px"><button class="btn ghost sm" id="catRetry" type="button">إعادة المحاولة / Retry</button></div></div>';const rb=document.getElementById('catRetry');if(rb)rb.onclick=()=>load(true);}}loading=false}
 async function pick(b){const {prov:p,model:m,kind:k,name}=b.dataset;
  if(k==='tool'){meta.textContent='أداة: '+name+' — متاحة للوكلاء بموافقتك';return}
  label.textContent=name;
@@ -891,5 +895,881 @@ if(new URLSearchParams(location.search).get('empty')==='1'){
  const g=$('authGate');if(g)g.style.display='none';emptyState();}
 })();
 </script>
+<!-- Sable control center + i18n (ar/en, RTL/LTR) + WCAG + performance layer.
+     Hermes-classic visual style, Sable identity and rights only. -->
+<style>
+:root{--dim:#828a99;--muted:#9aa1ad;--ok:#4ade9e;--warn:#e8a13a;--bad:#ff8fa3}
+html{scroll-behavior:smooth}
+.skip{position:fixed;top:-60px;inset-inline-start:12px;z-index:400;background:#e6e9f0;color:#0b0e14;
+ padding:10px 16px;border-radius:9px;font-weight:650;transition:top .18s}
+.skip:focus{top:12px}
+.msg-user,.msg-agent{content-visibility:auto;contain-intrinsic-size:auto 90px;unicode-bidi:plaintext;text-align:start}
+.msg-agent code,.msg-agent pre,.mp-model,.card code{direction:ltr;unicode-bidi:embed}
+.bottombar span,.sess .t{unicode-bidi:plaintext}
+.sess .when,.status,.bottombar{font-variant-numeric:tabular-nums}
+[dir=rtl] aside{border-right:0;border-left:1px solid var(--line)}
+[dir=rtl] .nav a .kbd{margin-left:0;margin-right:auto}
+[dir=rtl] .msg-agent ul{margin:0 20px 12px 0}
+[dir=rtl] #modelPicker{right:auto;left:26px;transform-origin:bottom left}
+[dir=rtl] .mp-sub{margin:2px 20px 12px 0;border-left:0;border-right:2px solid #f5503655;padding-left:0;padding-right:10px}
+[dir=rtl] .mp-row{text-align:right}
+.lang-btn{background:#14161c;border:1px solid #262c3a;color:#cfd6e4;border-radius:7px;padding:4px 10px;
+ cursor:pointer;font:inherit;font-size:11.5px;font-weight:650;min-height:28px}
+.lang-btn:hover{border-color:#4c8dff;color:#fff}
+/* drawer */
+#scrim{position:fixed;inset:0;z-index:140;background:rgba(4,6,10,.55);opacity:0;pointer-events:none;transition:opacity .22s}
+#scrim.open{opacity:1;pointer-events:auto}
+#panel{position:fixed;top:0;bottom:0;inset-inline-end:0;z-index:150;width:min(580px,100vw);
+ background:linear-gradient(180deg,#10141d,#0c0f16);border-inline-start:1px solid #232c42;
+ box-shadow:-24px 0 60px rgba(0,0,0,.5);transform:translateX(105%);transition:transform .28s cubic-bezier(.22,.8,.32,1);
+ display:flex;flex-direction:column;color:#e6e9f0}
+[dir=rtl] #panel{transform:translateX(-105%);box-shadow:24px 0 60px rgba(0,0,0,.5)}
+#panel.open{transform:none!important}
+.panel-head{display:flex;align-items:center;gap:10px;padding:14px 18px 10px}
+.panel-head h2{font-size:16px;font-weight:700;letter-spacing:-.01em;flex:1}
+.panel-x{width:34px;height:34px;border-radius:9px;border:1px solid #262c3a;background:#141923;color:#cfd6e4;cursor:pointer;font-size:15px}
+.panel-x:hover{border-color:#4c8dff;color:#fff}
+.panel-tabs{display:flex;gap:6px;padding:0 14px 12px;overflow-x:auto;scrollbar-width:none}
+.panel-tabs::-webkit-scrollbar{display:none}
+.panel-tabs button{flex:0 0 auto;background:#0c1019;border:1px solid #232c42;color:#aeb6c6;border-radius:999px;
+ padding:7px 14px;cursor:pointer;font:inherit;font-size:12.5px;font-weight:600;min-height:34px}
+.panel-tabs button:hover{color:#fff;border-color:#39435a}
+.panel-tabs button.on{background:#17202f;border-color:#4c8dff;color:#fff}
+.panel-body{flex:1;overflow-y:auto;padding:4px 18px 26px;scrollbar-width:thin;scrollbar-color:#262c3a transparent}
+.pane{display:none;animation:msgIn .25s cubic-bezier(.22,.8,.32,1) both}
+.pane.on{display:block}
+.pane .lead{color:var(--muted);font-size:12.5px;line-height:1.75;margin-bottom:14px}
+.card{background:#0c1019;border:1px solid #1f2739;border-radius:14px;padding:13px 15px;margin:9px 0}
+.card h3{font-size:13.5px;font-weight:650;margin-bottom:3px}
+.card .meta{color:var(--muted);font-size:11.5px;line-height:1.65;word-break:break-word}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.chip{font-size:11px;font-weight:600;border:1px solid #2a3450;background:#131a2a;color:#a8b3c7;border-radius:999px;padding:3px 9px}
+.chip.ok{color:var(--ok);border-color:#1f5c40;background:#0d2419}
+.chip.warn{color:var(--warn);border-color:#5c451f;background:#241a0d}
+.chip.bad{color:var(--bad);border-color:#5b2430;background:#241016}
+.chip.info{color:#7ea6ff;border-color:#27406e;background:#0e1a30}
+.btn{background:#e6e9f0;color:#0b0e14;border:0;border-radius:10px;padding:10px 16px;font:inherit;
+ font-size:13px;font-weight:650;cursor:pointer;min-height:40px}
+.btn:hover{background:#fff}.btn:disabled{opacity:.5;cursor:default}
+.btn.ghost{background:#141923;border:1px solid #2a3450;color:#cfd6e4}
+.btn.ghost:hover{border-color:#4c8dff;color:#fff}
+.btn.danger{background:#2a1620;border:1px solid #5b2430;color:#ffd7de}
+.btn.sm{padding:6px 12px;min-height:34px;font-size:12.5px;border-radius:8px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row .sp{flex:1}
+.field{margin:10px 0}
+.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px;font-weight:600}
+.field input,.field select,.field textarea{width:100%;background:#0b0e14;border:1px solid #2a3347;border-radius:10px;
+ color:#e6e9f0;padding:10px 12px;font:inherit;font-size:13.5px;outline:none}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:#4c8dff;box-shadow:0 0 0 3px rgba(76,141,255,.18)}
+.field .hint{font-size:11.5px;color:var(--dim);margin-top:4px;line-height:1.6}
+.check{display:flex;gap:9px;align-items:flex-start;font-size:12.5px;color:#cfd6e4;margin:10px 0;cursor:pointer;line-height:1.6}
+.check input{width:17px;height:17px;margin-top:2px;accent-color:#4c8dff;flex:0 0 17px}
+.state{text-align:center;color:var(--muted);padding:34px 16px;font-size:13px;line-height:1.8}
+.state .mark{font-size:30px;margin-bottom:8px}
+.state.err{color:#ffb4c0}
+.skel2{height:74px;border-radius:14px;margin:9px 0;background:linear-gradient(100deg,#0c1019 40%,#182034 50%,#0c1019 60%);
+ background-size:200% 100%;animation:sh 1.2s infinite}
+.agent-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.agent{position:relative;background:#0c1019;border:1px solid #1f2739;border-radius:14px;padding:12px 13px;transition:border-color .2s,background .2s}
+.agent .n{font-size:10.5px;color:var(--dim);font-weight:700;letter-spacing:.08em}
+.agent h3{font-size:13px;font-weight:650;margin:2px 0}
+.agent .role{color:var(--muted);font-size:11.5px;line-height:1.6}
+.agent .st{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:650;margin-top:8px;color:var(--muted)}
+.agent .st i{width:8px;height:8px;border-radius:50%;background:#4b5261;flex:0 0 8px}
+.agent.run{border-color:#4c8dff;background:#0e1830}
+.agent.run .st{color:#7ea6ff}.agent.run .st i{background:#4c8dff;animation:tp 1s infinite}
+.agent.done{border-color:#1f5c40}.agent.done .st{color:var(--ok)}.agent.done .st i{background:var(--ok)}
+.agent.warn{border-color:#5c451f}.agent.warn .st{color:var(--warn)}.agent.warn .st i{background:var(--warn)}
+.agent.fail{border-color:#5b2430}.agent.fail .st{color:var(--bad)}.agent.fail .st i{background:var(--bad)}
+.agent details{margin-top:8px;font-size:11.5px;color:var(--muted);line-height:1.7}
+.agent summary{cursor:pointer;color:#7ea6ff;font-weight:600}
+.switch{position:relative;width:42px;height:24px;flex:0 0 42px;cursor:pointer}
+.switch input{position:absolute;opacity:0;inset:0;cursor:pointer;margin:0}
+.switch i{position:absolute;inset:0;background:#232c42;border-radius:999px;transition:background .18s;pointer-events:none}
+.switch i:after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:18px;height:18px;border-radius:50%;
+ background:#aeb6c6;transition:transform .18s,background .18s}
+.switch input:checked+i{background:#1f5c40}
+.switch input:checked+i:after{transform:translateX(18px);background:#4ade9e}
+[dir=rtl] .switch input:checked+i:after{transform:translateX(-18px)}
+.switch input:focus-visible+i{outline:2px solid var(--focus);outline-offset:2px}
+.progress{height:6px;border-radius:99px;background:#1a2233;overflow:hidden;margin:10px 0}
+.progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,#4c8dff,#4ade9e);transition:width .4s cubic-bezier(.22,.8,.32,1)}
+#confirmGate{position:fixed;inset:0;z-index:260;display:none;align-items:center;justify-content:center;
+ background:rgba(4,6,10,.66);backdrop-filter:blur(5px);padding:16px}
+#confirmGate.open{display:flex}
+.confirm-card{width:min(420px,94vw);background:linear-gradient(180deg,#151a26,#10141d);border:1px solid #2b3550;
+ border-radius:18px;padding:22px;color:#e6e9f0;box-shadow:0 28px 70px rgba(0,0,0,.6);animation:pop .22s cubic-bezier(.22,.8,.32,1) both}
+.confirm-card h2{font-size:16px;margin-bottom:8px}
+.confirm-card p{color:var(--muted);font-size:13px;line-height:1.8;margin-bottom:18px}
+.approve-banner{background:#1d180d;border:1px solid #5c451f;border-radius:10px;padding:12px 14px;color:#ffe1ae;margin:0 0 14px}
+.approve-banner .row{margin-top:10px}
+.meta-line{color:var(--dim);font-size:11.5px;margin-top:8px;line-height:1.7}
+@media(max-width:760px){
+ .agent-grid{grid-template-columns:1fr}
+ .nav a{padding:9px 8px}.sess{padding:8px}
+ .composer .model{max-width:104px}
+ .call-stage{width:100%;height:230px}
+ .capsule{transform-origin:center}
+ #callOverlay .call-stage .capsule{scale:.74}
+ .call-caption{font-size:16px;margin:0 14px}
+ .call-note{padding:0 20px;text-align:center;line-height:1.7}
+ .call-controls button{width:60px;height:60px}
+ .panel-body{padding:4px 14px 26px}
+ .bottombar .hide-m{display:none}
+}
+@media(max-width:900px){.call-btn{display:grid;width:28px;height:28px;flex-basis:28px}}
+</style>
+<a class="skip" href="#input" id="skipLink">Skip to message input</a>
+<div id="scrim" aria-hidden="true"></div>
+<section id="panel" role="dialog" aria-modal="true" aria-labelledby="panelTitle" aria-hidden="true">
+ <div class="panel-head"><h2 id="panelTitle">Sable</h2>
+  <button class="lang-btn" id="panelLang" type="button">العربية</button>
+  <button class="panel-x" id="panelX" type="button" aria-label="Close">✕</button></div>
+ <div class="panel-tabs" role="tablist" id="panelTabs"></div>
+ <div class="panel-body" id="panelBody"></div>
+</section>
+<div id="confirmGate" role="alertdialog" aria-modal="true" aria-labelledby="cfTitle" aria-describedby="cfText">
+ <div class="confirm-card"><h2 id="cfTitle"></h2><p id="cfText"></p>
+  <div class="row"><button class="btn" id="cfYes" type="button"></button>
+  <button class="btn ghost" id="cfNo" type="button"></button></div></div>
+</div>
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* ---------- i18n ---------- */
+let lang=localStorage.getItem('sable-lang')||'ar';
+const L={
+ar:{dir:'rtl',locale:'ar-IQ',skip:'تخطَّ إلى حقل الرسالة',sessions:'الجلسات',profiles:'الملفات',
+ newSession:'جلسة جديدة',capabilities:'القدرات',messaging:'المراسلة',artifacts:'الملفات المنتجة',
+ scheduled:'مهام مجدولة',searchSessions:'ابحث في الجلسات…',pinned:'مثبتة',earlierToday:'أبكر اليوم',
+ yesterday:'أمس',earlierWeek:'أبكر هذا الأسبوع',lastWeek:'الأسبوع الماضي',backendReady:'الباك-إند جاهز',
+ backendOffline:'الباك-إند واقف',followUp:'أرسل متابعة',send:'إرسال',voiceInput:'إدخال صوتي',
+ voiceCall:'مكالمة صوتية',menu:'إظهار/إخفاء القائمة',modelsTools:'كل النماذج والأدوات',
+ toggleSide:'إخفاء/إظهار الشريط الجانبي',fullscreen:'ملء الشاشة',customize:'خصّص Sable',
+ commands:'أوامر ومهارات',close:'إغلاق',approveRun:'أوافق — نفّذ',cancel:'إلغاء',retry:'إعادة المحاولة',
+ loading:'جارٍ التحميل…',empty:'لا شيء هنا بعد.',error:'تعذر التحميل. تأكد أن سيرفر Sable شغال.',
+ agents:'الوكلاء التسعة',skills:'المهارات',memory:'الذاكرة',approvals:'الموافقات',backup:'النسخ والاسترجاع',api:'API والمزودون',
+ agentsLead:'خط التسعة الحقيقي: كل وكيل يراجع اللي قبله ويصلح قبل التسليم. الحالة من رد الباك-إند نفسه، مو تمثيل.',
+ task:'المهمة',taskPh:'مثال: اكتب دالة factorial واختبرها',useModel:'استشر النموذج المربوط لكل دور (قد يستهلك API بمفتاحك)',
+ runTeam:'شغّل الفريق التسعة',running:'جارٍ التنفيذ',idle:'جاهز',done:'اكتمل',warn:'تحذير',failed:'فشل',
+ review:'مراجعة السابق',engine:'المحرك',fixes:'إصلاحات',teamConfirmT:'تشغيل الفريق التسعة؟',
+ teamConfirm:'سينفذ الباك-إند المهمة فعلياً: يكتب ملفات في مساحة عملك، يشغّل اختبارات، ويحفظ ملخصاً في الذاكرة. موافقتك ظاهرة هنا.',
+ builtinAgents:'وكلاء مدمجون ومخصصون',qa:'نتيجة QA',filesDir:'مجلد الملفات',skillsUsed:'مهارات مستخدمة',
+ skillsLead:'find-skills يبحث في كل المهارات المربوطة النظيفة ويرتبها لطلبك. الحد ٣ للمهمة، المحظور مقفل نهائياً، والخارجية بموافقتك.',
+ findReq:'شنو تريد تسوي؟',findPh:'مثال: مراجعة كود بايثون واختباره',findBtn:'ابحث واختر لي',
+ candidates:'مرشحات',applied:'مطبقة',needsApproval:'تحتاج موافقتك',approveApply:'أوافق — طبّق',
+ localSkills:'مهاراتك المحلية',external:'خارجية مفحوصة مربوطة',blockedLocked:'محظورة ومقفلة',
+ filterSkills:'صفِّ المهارات المحلية…',enabled:'مفعّلة',disabled:'معطلة',score:'النقاط',
+ memoryLead:'ذاكرتك الطبقية المعزولة لك وحدك: عمل، أحداث، حقائق، إجراءات.',
+ memSearch:'ابحث في ذاكرتك…',allLayers:'كل الطبقات',working:'عمل',episodic:'أحداث',semantic:'حقائق',procedural:'إجراءات',
+ addMem:'احفظ في الذاكرة',memContent:'النص',memTitle:'عنوان (اختياري)',delete:'حذف',consolidate:'دمج ذاكرة العمل بالأحداث',
+ memEmpty:'ذاكرتك فارغة هنا. احفظ أول حقيقة وستظهر فوراً.',items:'عنصر',
+ approvalsLead:'الإجراء الحساس أو الخارجي لا يتنفذ إلا بموافقتك الظاهرة. هنا سجل موافقاتك ونشاطك.',
+ pending:'بانتظار موافقتك',noPending:'لا شيء بانتظار موافقتك الآن.',approve:'أوافق ونفّذ',reject:'أرفض',
+ history:'سجل الموافقات',audit:'سجل النشاط',approved:'وافقت',rejected:'رفضت',openPrefs:'إعدادات الموافقات والتخصيص',
+ backupLead:'قبل كل كتابة ملف تُحفظ نقطة استرجاع تلقائياً. الاسترجاع يعيد كتابة الملف، فهو بموافقتك الظاهرة.',
+ checkpoints:'نقاط الاسترجاع',restore:'استرجع',rollbackLatest:'رجوع لآخر نقطة',
+ noCk:'لا نقاط استرجاع بعد — تظهر تلقائياً قبل أول كتابة ملف.',memBackup:'نسخة الذاكرة الاحتياطية',
+ exportMem:'نزّل نسخة JSON',importMem:'استورد نسخة…',importNote:'الاستيراد يضيف عناصر لذاكرتك وبموافقتك.',
+ restoreConfirmT:'استرجاع نقطة؟',restoreConfirm:'سيُعاد كتابة الملف لحالته عند النقطة. تُحفظ نقطة قبل الاسترجاع حتى تقدر ترجع.',
+ apiLead:'عقلك بمفتاحك أنت: API أولاً، ثم Colab، ثم Ollama المحلي. المفتاح لا يُحفظ بالمتصفح ولا يظهر بالمحادثة.',
+ engineNow:'المحرك الفعّال الآن',configured:'مزودون مربوطون',noProviders:'لا مزود مربوط بعد. أضف مفتاحك بالأسفل أو اشتغل محلياً بـOllama.',
+ providerType:'نوع المزود',provName:'الاسم',baseUrl:'رابط الأساس (Base URL)',model:'النموذج',
+ apiKey:'مفتاح API / توكن',keyHint:'يُرسل للباك-إند فقط ويُمسح من الحقل فور الحفظ. اتركه فارغاً لإبقاء المحفوظ.',
+ sessionOnly:'للجلسة فقط — لا يُحفظ على القرص',saveProvider:'احفظ المزود',testProvider:'اختبر الاتصال',
+ hasKey:'مفتاح محفوظ',noKey:'بلا مفتاح',makeDefault:'اجعله الافتراضي',colabNote:'Colab: الصق رابط النفق والتوكن من جلستك؛ الرابط مؤقت ويموت بانقطاع الجلسة.',
+ guestBlocked:'أنت ضيف: هذا يحتاج حساباً بالإيميل. المحادثة والأدوات المحلية متاحة لك.',
+ loginNeeded:'سجّل دخولك بالإيميل أولاً.',saved:'انحفظ ✓',deleted:'انحذف ✓',restored:'استرجع ✓',
+ signIn:'تسجيل الدخول إلى Sable',createAccount:'أنشئ حسابك في Sable',authSub:'حسابك أنت. نموذجك ومفتاحك وذاكرتك — مخصصة على ذوقك.',
+ email:'الإيميل',password:'كلمة السر',signInBtn:'سجّل الدخول',createBtn:'أنشئ الحساب',
+ newHere:'جديد هنا؟ أنشئ حساباً',haveAccount:'عندك حساب؟ سجّل الدخول',guest:'تخطي الدخول كضيف — صلاحيات محدودة',
+ or:'أو',showPass:'إظهار كلمة السر',modelsTitle:'النماذج والمزودون',
+ modelsSub:'كل نموذج بجانبه شارة شركته. المحلي يشتغل بلا مفتاح، والباقي بمفتاحك أنت.',
+ catSearch:'ابحث بين كل النماذج والأدوات… مثال: gemini / claude / groq',
+ callTitle:'Sable · مكالمة صوتية',callSub:'محلي بالكامل · بلا استهلاك API · Ollama + قواعد',
+ callCaption:'هلا بيك! اضغط المايك وكلمني، أنا أسمعك وأنفذ.',
+ callNote:'الصوت أقرب صوت عربي متاح بمتصفحك، مو نسخ صوت الفيديو حرفياً · الكلام يُفهم ويُنفذ محلياً',
+ emptyH:'شنو نبني اليوم؟',emptyP:'جلسة جديدة نظيفة. اكتب طلبك، أو اختر بداية سريعة، والوكلاء التسعة يراجعون ويكملون.',
+ demoSession:'هذي جلسة عرض بأسلوب Hermes — محادثتك الحالية ما تغيرت. ابدأ جلسة جديدة للشغل الحقيقي.',
+ speechUnsupported:'متصفحك ما يدعم فهم الكلام. جرّب Chrome.',listening:'أسمعك…',
+ needKey:'هذا المزود يحتاج مفتاحك. أضفه من لوحة API — لا ترسله بالمحادثة أبداً.',
+ workingNow:'يشتغل',via:'عبر',toolsUsed:'أدوات',approvalNeeded:'هذا يحتاج موافقتك الصريحة قبل التنفيذ.',
+ authNote:'الإيميل فقط وبفحص صارم. كلمة السر تُجزّأ بـscrypt ولا تُحفظ أبداً. الضيف يحادث ويستعمل الأدوات المحلية؛ الترمنال والملفات ومفاتيح API تحتاج حساباً. Sable Agent © 2026 Redz.',passPh:'١٠ أحرف على الأقل',langName:'English'},
+en:{dir:'ltr',locale:'en-US',skip:'Skip to message input',sessions:'SESSIONS',profiles:'PROFILES',
+ newSession:'New session',capabilities:'Capabilities',messaging:'Messaging',artifacts:'Artifacts',
+ scheduled:'Scheduled jobs',searchSessions:'Search sessions…',pinned:'PINNED',earlierToday:'EARLIER TODAY',
+ yesterday:'YESTERDAY',earlierWeek:'EARLIER THIS WEEK',lastWeek:'LAST WEEK',backendReady:'Backend ready',
+ backendOffline:'Backend offline',followUp:'Send a follow-up',send:'Send message',voiceInput:'Voice input',
+ voiceCall:'Voice call',menu:'Toggle sidebar',modelsTools:'All models and tools',
+ toggleSide:'Toggle sidebar',fullscreen:'Fullscreen',customize:'Customize Sable',
+ commands:'Commands and skills',close:'Close',approveRun:'Approve — run it',cancel:'Cancel',retry:'Retry',
+ loading:'Loading…',empty:'Nothing here yet.',error:'Could not load. Make sure the Sable server is running.',
+ agents:'Nine agents',skills:'Skills',memory:'Memory',approvals:'Approvals',backup:'Backup & rollback',api:'API & providers',
+ agentsLead:'The real nine-agent pipeline: each agent reviews the previous output and fixes before hand-off. Status comes from the backend response, not theatre.',
+ task:'Task',taskPh:'Example: write a factorial function and test it',useModel:'Consult the linked model per role (may spend your API key)',
+ runTeam:'Run the nine-agent team',running:'Running',idle:'Ready',done:'Done',warn:'Warning',failed:'Failed',
+ review:'Review of previous',engine:'Engine',fixes:'Fixes',teamConfirmT:'Run the nine-agent team?',
+ teamConfirm:'The backend will really execute this: write files in your workspace, run tests, and save a memory summary. Your approval is explicit here.',
+ builtinAgents:'Built-in & custom agents',qa:'QA result',filesDir:'Files folder',skillsUsed:'Skills used',
+ skillsLead:'find-skills searches every linked clean skill and ranks them for your request. Max 3 per task, blocked skills stay locked, external ones need your approval.',
+ findReq:'What do you want to do?',findPh:'Example: review and test Python code',findBtn:'Find skills for me',
+ candidates:'Candidates',applied:'Applied',needsApproval:'Needs your approval',approveApply:'Approve — apply',
+ localSkills:'Your local skills',external:'Linked inspected external',blockedLocked:'Blocked & locked',
+ filterSkills:'Filter local skills…',enabled:'Enabled',disabled:'Disabled',score:'Score',
+ memoryLead:'Your layered memory, isolated to you: working, episodic, semantic, procedural.',
+ memSearch:'Search your memory…',allLayers:'All layers',working:'Working',episodic:'Episodic',semantic:'Semantic',procedural:'Procedural',
+ addMem:'Save to memory',memContent:'Text',memTitle:'Title (optional)',delete:'Delete',consolidate:'Consolidate working into episodic',
+ memEmpty:'Your memory is empty here. Save a first fact and it appears instantly.',items:'items',
+ approvalsLead:'Sensitive or external actions run only with your visible approval. Your approval and activity history lives here.',
+ pending:'Waiting for your approval',noPending:'Nothing is waiting for your approval.',approve:'Approve & run',reject:'Reject',
+ history:'Approval history',audit:'Activity log',approved:'Approved',rejected:'Rejected',openPrefs:'Approval & customization settings',
+ backupLead:'A checkpoint is saved automatically before every file write. Restoring rewrites the file, so it needs your visible approval.',
+ checkpoints:'Checkpoints',restore:'Restore',rollbackLatest:'Roll back to latest',
+ noCk:'No checkpoints yet — they appear automatically before the first file write.',memBackup:'Memory backup',
+ exportMem:'Download JSON backup',importMem:'Import backup…',importNote:'Import adds items to your memory, with your approval.',
+ restoreConfirmT:'Restore this checkpoint?',restoreConfirm:'The file returns to its checkpoint state. A pre-restore checkpoint is saved so you can undo.',
+ apiLead:'Your brain, your key: API first, then Colab, then local Ollama. The key is never stored in the browser or shown in chat.',
+ engineNow:'Active engine now',configured:'Linked providers',noProviders:'No provider linked yet. Add your key below, or run locally with Ollama.',
+ providerType:'Provider type',provName:'Name',baseUrl:'Base URL',model:'Model',
+ apiKey:'API key / token',keyHint:'Sent only to the backend and cleared from the field after saving. Leave empty to keep the saved one.',
+ sessionOnly:'Session only — never written to disk',saveProvider:'Save provider',testProvider:'Test connection',
+ hasKey:'Key saved',noKey:'No key',makeDefault:'Make default',colabNote:'Colab: paste the tunnel URL and token from your session; the link dies when the session ends.',
+ guestBlocked:'You are a guest: this needs an email account. Chat and local tools are available.',
+ loginNeeded:'Sign in with your email first.',saved:'Saved ✓',deleted:'Deleted ✓',restored:'Restored ✓',
+ signIn:'Sign in to Sable',createAccount:'Create your Sable account',authSub:'Your own account. Your model, your API, your memory — customized your way.',
+ email:'Email',password:'Password',signInBtn:'Sign in',createBtn:'Create account',
+ newHere:'New here? Create account',haveAccount:'Already have an account? Sign in',guest:'Continue as guest — limited permissions',
+ or:'OR',showPass:'Show password',modelsTitle:'Models & providers',
+ modelsSub:'Every model carries its company badge. Local runs key-free; the rest use your own key.',
+ catSearch:'Search all models and tools… e.g. gemini / claude / groq',
+ callTitle:'Sable · Voice call',callSub:'Fully local · no API spend · Ollama + rules',
+ callCaption:'Hi! Tap the mic and talk to me — I listen and execute.',
+ callNote:'Voice is the closest Arabic voice in your browser, not a copy of the video voice · speech is understood and executed locally',
+ emptyH:'What shall we build today?',emptyP:'A clean new session. Type your request or pick a quick start — the nine agents review and complete it.',
+ demoSession:'This is a Hermes-style demo session — your current chat is unchanged. Start a new session for real work.',
+ speechUnsupported:'Speech recognition is not supported in this browser. Try Chrome.',listening:'Listening…',
+ needKey:'This provider needs your key. Add it in the API panel — never send it in chat.',
+ workingNow:'Working',via:'via',toolsUsed:'tools',approvalNeeded:'This needs your explicit approval before it runs.',
+ authNote:'Email only, strictly validated. Passwords are hashed with scrypt (memory-hard) and never stored. Guests can chat and use local tools; terminal, files and API keys need an account. Sable Agent © 2026 Redz.',passPh:'At least 10 characters',langName:'العربية'}};
+const t=k=>(L[lang]&&L[lang][k])||L.en[k]||k;
+const fmtN=n=>new Intl.NumberFormat(t('locale')).format(Number(n)||0);
+const fmtDate=s=>{const d=new Date(String(s||'').replace(' ','T'));return isNaN(d)?String(s||''):
+ new Intl.DateTimeFormat(t('locale'),{dateStyle:'medium',timeStyle:'short'}).format(d);};
+const toast=m=>window.sableToast&&window.sableToast(m);
+/* ---------- API helper: timeout, honest errors, no key storage ---------- */
+async function api(path,opts){
+ opts=opts||{};const ctl=new AbortController();
+ const to=setTimeout(()=>ctl.abort(),opts.timeout||20000);
+ try{const r=await fetch(path,{method:opts.method||'GET',signal:ctl.signal,
+   headers:opts.body?{'Content-Type':'application/json'}:undefined,
+   body:opts.body?JSON.stringify(opts.body):undefined});
+  const j=await r.json().catch(()=>({}));
+  if(r.status===401){const g=$('authGate');if(g)g.classList.add('open');throw new Error(t('loginNeeded'));}
+  if(!r.ok)throw new Error(j.error_code==='guest_limited'?t('guestBlocked'):(j.error||('HTTP '+r.status)));
+  return j;
+ }catch(e){if(e.name==='AbortError')throw new Error(t('error'));throw e;}
+ finally{clearTimeout(to);}}
+const skel=()=>'<div class="skel2"></div><div class="skel2"></div><div class="skel2"></div>';
+const stateBox=(mark,msg,retryId)=>`<div class="state"><div class="mark" aria-hidden="true">${mark}</div>${esc(msg)}`+
+ (retryId?`<div style="margin-top:12px"><button class="btn ghost sm" id="${retryId}" type="button">${esc(t('retry'))}</button></div>`:'')+'</div>';
+/* ---------- confirm modal (visible approval) ---------- */
+let cfResolve=null,lastFocus=null;
+function confirmBox(title,text){return new Promise(res=>{cfResolve=res;lastFocus=document.activeElement;
+ $('cfTitle').textContent=title;$('cfText').textContent=text;
+ $('cfYes').textContent=t('approveRun');$('cfNo').textContent=t('cancel');
+ $('confirmGate').classList.add('open');$('cfYes').focus();});}
+function cfDone(v){$('confirmGate').classList.remove('open');
+ if(lastFocus&&lastFocus.focus)lastFocus.focus();
+ if(cfResolve)cfResolve(v);cfResolve=null;}
+$('cfYes').onclick=()=>cfDone(true);$('cfNo').onclick=()=>cfDone(false);
+$('confirmGate').addEventListener('click',e=>{if(e.target===$('confirmGate'))cfDone(false);});
+async function recordApproval(action,detail,approved){
+ try{await api('/api/approvals',{method:'POST',body:{action,detail:String(detail||'').slice(0,200),approved:!!approved}});}catch(e){}}
+/* ---------- panel shell ---------- */
+const TABS=['agents','skills','memory','approvals','backup','api'];
+const TAB_ICON={agents:'✦',skills:'⚡',memory:'◉',approvals:'✓',backup:'↩',api:'⚙'};
+let curTab='agents';const loaded={};
+function renderTabs(){$('panelTabs').innerHTML=TABS.map(k=>
+ `<button role="tab" data-tab="${k}" aria-selected="${k===curTab}" class="${k===curTab?'on':''}" type="button">${TAB_ICON[k]} ${esc(t(k))}</button>`).join('');
+ $('panelTabs').querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>openPanel(b.dataset.tab));
+ $('panelTitle').textContent='Sable · '+t(curTab);$('panelLang').textContent=t('langName');}
+function openPanel(tab){curTab=TABS.includes(tab)?tab:'agents';renderTabs();
+ $('panel').classList.add('open');$('panel').setAttribute('aria-hidden','false');
+ $('scrim').classList.add('open');document.getElementById('side').classList.remove('open');
+ if(!loaded[curTab]){loaded[curTab]=true;RENDER[curTab]();}
+ else{document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id==='pane-'+curTab));}
+ $('panelX').focus();}
+function closePanel(){$('panel').classList.remove('open');$('panel').setAttribute('aria-hidden','true');
+ $('scrim').classList.remove('open');}
+$('panelX').onclick=closePanel;$('scrim').onclick=closePanel;
+function pane(id,html){let p=$('pane-'+id);
+ if(!p){p=document.createElement('div');p.className='pane';p.id='pane-'+id;$('panelBody').appendChild(p);}
+ p.innerHTML=html;
+ document.querySelectorAll('.pane').forEach(x=>x.classList.toggle('on',x.id==='pane-'+curTab));
+ return p;}
+/* nav injection */
+const nav=document.querySelector('.nav');
+const navBtns={};
+TABS.forEach(k=>{const a=document.createElement('a');a.href='#';a.dataset.panel=k;
+ a.innerHTML=`<span class="ic" aria-hidden="true">${TAB_ICON[k]}</span><span data-navlabel="${k}">${esc(t(k))}</span>`;
+ a.onclick=e=>{e.preventDefault();openPanel(k);};nav.appendChild(a);navBtns[k]=a;});
+/* ---------- agents ---------- */
+const ROLES=[['planner','المخطط','Planner','Breaks the goal into ordered steps','يقسم الهدف لخطوات مرتبة'],
+ ['researcher','الباحث','Researcher','Gathers and checks context','يجمع السياق ويدققه'],
+ ['executor','المنفذ','Executor','Runs the concrete actions','ينفذ الإجراءات فعلياً'],
+ ['programmer','المبرمج','Programmer','Writes the code','يكتب الكود'],
+ ['code_reviewer','مراجع الكود','Code Reviewer','Reviews and fixes code','يراجع الكود ويصلحه'],
+ ['security_auditor','مدقق الأمان','Security Auditor','Scans for unsafe patterns','يفحص الأنماط غير الآمنة'],
+ ['qa_tester','مختبر QA','QA Tester','Runs real tests','يشغّل اختبارات حقيقية'],
+ ['memory_skills','الذاكرة والمهارات','Memory & Skills','Saves summary, ≤3 skills','يحفظ الملخص، ٣ مهارات كحد أقصى'],
+ ['coordinator','المنسق','Coordinator','Final verdict, fills gaps','الحكم النهائي وسد النواقص']];
+let teamTimer=null;
+function agentCards(states){return '<div class="agent-grid">'+ROLES.map((r,i)=>{
+ const s=(states&&states[r[0]])||{st:'idle'};
+ const label=s.st==='run'?t('running'):s.st==='done'?t('done'):s.st==='warn'?t('warn'):s.st==='fail'?t('failed'):t('idle');
+ return `<div class="agent ${s.st==='idle'?'':s.st}" id="ag-${r[0]}">
+  <div class="n">${fmtN(i+1)} / ${fmtN(9)}</div><h3>${esc(lang==='ar'?r[1]:r[2])}</h3>
+  <div class="role">${esc(lang==='ar'?r[4]:r[3])}</div>
+  <div class="st"><i aria-hidden="true"></i>${esc(label)}${s.engine?' · '+esc(s.engine):''}</div>
+  ${s.summary?`<details><summary>${esc(t('review'))}</summary>
+   ${s.review?`<div>${esc(s.review)}</div>`:''}<div>${esc(s.summary)}</div>
+   ${s.fixes&&s.fixes.length?`<div>${esc(t('fixes'))}: ${esc(s.fixes.join('؛ '))}</div>`:''}
+   ${s.skills&&s.skills.length?`<div>${esc(t('skillsUsed'))}: ${esc(s.skills.join(', '))}</div>`:''}</details>`:''}
+ </div>`;}).join('')+'</div>';}
+async function renderAgents(){
+ const p=pane('agents',`<p class="lead">${esc(t('agentsLead'))}</p>
+  <div class="chips" id="agChips"><span class="chip info">${esc(t('loading'))}</span></div>
+  <div class="field"><label for="teamTask">${esc(t('task'))}</label>
+  <textarea id="teamTask" rows="2" placeholder="${esc(t('taskPh'))}"></textarea></div>
+  <label class="check"><input type="checkbox" id="teamModel"><span>${esc(t('useModel'))}</span></label>
+  <div class="row"><button class="btn" id="teamRun" type="button">✦ ${esc(t('runTeam'))}</button>
+  <span class="meta-line" id="teamClock" aria-live="polite"></span></div>
+  <div class="progress" aria-hidden="true"><i id="teamBar"></i></div>
+  <div id="agGrid">${agentCards(null)}</div><div id="teamOut"></div>`);
+ api('/api/agents').then(j=>{const c=$('agChips');if(c){c.querySelector('.chip.info')?.remove();
+  c.insertAdjacentHTML('afterbegin',`<span class="chip ok">${esc(t('builtinAgents'))}: ${fmtN((j.agents||[]).length)}</span>`);}})
+  .catch(()=>{const c=$('agChips');if(c)c.innerHTML=`<span class="chip bad">${esc(t('backendOffline'))}</span>`;});
+ api('/api/engine/status').then(j=>{const c=$('agChips');
+  if(c)c.insertAdjacentHTML('beforeend',`<span class="chip info">${esc(t('engineNow'))}: ${esc(j.active_engine||'—')}</span>`);}).catch(()=>{});
+ $('teamRun').onclick=async()=>{
+  const task=$('teamTask').value.trim();if(!task){$('teamTask').focus();return;}
+  if(!await confirmBox(t('teamConfirmT'),t('teamConfirm')+'\n\n'+task))return;
+  recordApproval('team.run',task,true);
+  const btn=$('teamRun');btn.disabled=true;$('teamOut').innerHTML='';
+  const t0=performance.now();let tick=0;
+  const paint=()=>{const states={};ROLES.forEach((r,i)=>{
+    states[r[0]]={st:i<tick?'done':i===tick?'run':'idle'};});
+   $('agGrid').innerHTML=agentCards(states);
+   $('teamBar').style.width=Math.min(92,(tick/9)*100)+'%';
+   $('teamClock').textContent=t('running')+'… '+fmtN(Math.round((performance.now()-t0)/1000))+'s';};
+  paint();teamTimer=setInterval(()=>{if(tick<8)tick++;paint();},1400);
+  try{const j=await api('/api/team',{method:'POST',timeout:240000,
+    body:{task,use_model:$('teamModel').checked}});
+   clearInterval(teamTimer);
+   const states={};(j.steps||[]).forEach(s=>{states[s.agent]={
+     st:s.status==='done'?'done':s.status==='failed'?'fail':'warn',
+     summary:s.summary,review:s.review_of_previous,engine:s.engine,fixes:s.fixes,skills:s.skills};});
+   $('agGrid').innerHTML=agentCards(states);$('teamBar').style.width='100%';
+   $('teamClock').textContent=t('done')+' · '+fmtN(Math.round((performance.now()-t0)/1000))+'s';
+   $('teamOut').innerHTML=`<div class="card"><h3>${esc(t('qa'))}: ${esc(j.qa_status||'—')}</h3>
+    <div class="meta">${esc(t('filesDir'))}: <code>${esc(j.files_dir||'')}</code><br>
+    ${esc(t('skillsUsed'))}: ${esc((j.skills_used||[]).map(s=>s.name||s).join(', ')||'—')}</div>
+    <div class="meta" style="white-space:pre-wrap;margin-top:8px">${esc(j.reply||'')}</div></div>`;
+  }catch(e){clearInterval(teamTimer);$('teamBar').style.width='0';
+   $('teamOut').innerHTML=stateBox('⚠',e.message,'teamRetry');
+   const rb=$('teamRetry');if(rb)rb.onclick=()=>$('teamRun').click();
+  }finally{btn.disabled=false;}};
+}
+/* ---------- skills ---------- */
+async function renderSkills(){
+ const p=pane('skills',`<p class="lead">${esc(t('skillsLead'))}</p>
+  <div class="field"><label for="findReq">${esc(t('findReq'))}</label>
+  <input id="findReq" placeholder="${esc(t('findPh'))}" autocomplete="off"></div>
+  <div class="row"><button class="btn" id="findBtn" type="button">⚡ ${esc(t('findBtn'))}</button></div>
+  <div id="findOut" aria-live="polite"></div>
+  <h3 style="margin:20px 0 4px;font-size:14px">${esc(t('localSkills'))}</h3>
+  <div class="chips" id="skChips"><span class="chip info">${esc(t('loading'))}</span></div>
+  <div class="field"><input id="skFilter" placeholder="${esc(t('filterSkills'))}" aria-label="${esc(t('filterSkills'))}"></div>
+  <div id="skList">${skel()}</div>`);
+ let local=[];
+ const drawList=()=>{const q=($('skFilter').value||'').trim().toLowerCase();
+  const rows=local.filter(s=>!q||(s.name+' '+(s.description||'')).toLowerCase().includes(q)).slice(0,60);
+  $('skList').innerHTML=rows.length?rows.map(s=>`<div class="card"><div class="row">
+    <div style="flex:1;min-width:0"><h3>${esc(s.name)}</h3>
+    <div class="meta">${esc(s.description||'')}</div>
+    <div class="chips"><span class="chip ${s.enabled?'ok':''}">${esc(s.enabled?t('enabled'):t('disabled'))}</span>
+    <span class="chip">${esc(s.scan_status||'local')}</span>
+    ${s.license?`<span class="chip">${esc(s.license)}</span>`:''}</div></div>
+    <label class="switch"><input type="checkbox" data-skill="${s.id}" ${s.enabled?'checked':''}
+     aria-label="${esc(s.name)}"><i></i></label></div></div>`).join('')
+   :stateBox('⚡',t('empty'));
+  $('skList').querySelectorAll('[data-skill]').forEach(sw=>sw.onchange=async()=>{
+   sw.disabled=true;
+   try{const j=await api('/api/skills/'+sw.dataset.skill,{method:'PUT',body:{enabled:sw.checked}});
+    const it=local.find(x=>String(x.id)===sw.dataset.skill);if(it)it.enabled=!!j.enabled;
+    toast(t('saved'));drawList();
+   }catch(e){sw.checked=!sw.checked;toast(e.message);}finally{sw.disabled=false;}});};
+ try{const j=await api('/api/skills');local=j.local||[];
+  const meta=j.external_meta||{};
+  $('skChips').innerHTML=`<span class="chip ok">${esc(t('localSkills'))}: ${fmtN(local.length)}</span>
+   <span class="chip info">${esc(t('external'))}: ${fmtN((j.external||[]).length)}</span>
+   <span class="chip bad">🔒 ${esc(t('blockedLocked'))}: ${fmtN(meta.blocked_total||0)}</span>`;
+  drawList();
+ }catch(e){$('skList').innerHTML=stateBox('⚠',e.message,'skRetry');
+  $('skChips').innerHTML='';const rb=$('skRetry');if(rb)rb.onclick=renderSkills;}
+ $('skFilter').addEventListener('input',drawList);
+ const find=async(approved)=>{
+  const req=$('findReq').value.trim();if(!req){$('findReq').focus();return;}
+  $('findOut').innerHTML=skel();
+  try{const j=await api('/api/skills/find',{method:'POST',timeout:60000,
+    body:{request:req,approved:!!approved}});
+   const applied=new Set((j.applied||[]).map(a=>a.name));
+   $('findOut').innerHTML=`<div class="chips">
+     <span class="chip info">${esc(t('candidates'))}: ${fmtN((j.candidates||[]).length)}</span>
+     <span class="chip ok">${esc(t('applied'))}: ${fmtN(applied.size)} / ${fmtN(3)}</span>
+     <span class="chip">${fmtN(j.linked?j.linked.total:0)} ${esc(t('items'))}</span></div>`+
+    ((j.candidates||[]).length?(j.candidates||[]).slice(0,8).map(c=>`<div class="card">
+      <div class="row"><h3 style="flex:1">${esc(c.name)}</h3>
+      ${applied.has(c.name)?`<span class="chip ok">✓ ${esc(t('applied'))}</span>`:
+        c.needs_approval?`<span class="chip warn">${esc(t('needsApproval'))}</span>`:`<span class="chip">${esc(t('candidates'))}</span>`}
+      <span class="chip">${esc(t('score'))} ${fmtN(c.score)}</span></div>
+      <div class="meta">${esc(c.description||'')}<br>${esc((c.reasons||[]).join(' · '))}<br>
+      ${esc(c.source||'')} · ${esc(c.scan_status||'')}</div></div>`).join('')
+     :stateBox('⚡',t('empty')))+
+    (j.approval_required&&!approved?`<div class="row" style="margin-top:10px">
+      <button class="btn" id="findApprove" type="button">✓ ${esc(t('approveApply'))}</button></div>`:'');
+   const ab=$('findApprove');
+   if(ab)ab.onclick=async()=>{recordApproval('skills.find.apply',req,true);find(true);};
+  }catch(e){$('findOut').innerHTML=stateBox('⚠',e.message,'findRetry');
+   const rb=$('findRetry');if(rb)rb.onclick=()=>find(approved);}};
+ $('findBtn').onclick=()=>find(false);
+ $('findReq').addEventListener('keydown',e=>{if(e.key==='Enter')find(false);});
+}
+/* ---------- memory ---------- */
+async function renderMemory(){
+ const p=pane('memory',`<p class="lead">${esc(t('memoryLead'))}</p>
+  <div class="chips" id="memChips"><span class="chip info">${esc(t('loading'))}</span></div>
+  <div class="row"><div class="field" style="flex:2;margin:0"><input id="memQ" placeholder="${esc(t('memSearch'))}" aria-label="${esc(t('memSearch'))}"></div>
+  <div class="field" style="flex:1;margin:0"><select id="memLayer" aria-label="${esc(t('allLayers'))}">
+   <option value="">${esc(t('allLayers'))}</option>
+   ${['working','episodic','semantic','procedural'].map(l=>`<option value="${l}">${esc(t(l))}</option>`).join('')}
+  </select></div></div>
+  <div id="memList" style="margin-top:10px">${skel()}</div>
+  <div class="card"><h3>${esc(t('addMem'))}</h3>
+   <div class="field"><label for="memTitle">${esc(t('memTitle'))}</label><input id="memTitle"></div>
+   <div class="field"><label for="memContent">${esc(t('memContent'))}</label>
+   <textarea id="memContent" rows="2"></textarea></div>
+   <div class="row"><button class="btn" id="memAdd" type="button">◉ ${esc(t('addMem'))}</button>
+   <button class="btn ghost" id="memCons" type="button">${esc(t('consolidate'))}</button></div></div>`);
+ let timer=null;
+ const load=async()=>{try{
+   const q=encodeURIComponent($('memQ').value.trim()),layer=$('memLayer').value;
+   const j=await api(`/api/memory?q=${q}&layer=${layer}`);
+   const counts=j.layers||{};
+   $('memChips').innerHTML=['working','episodic','semantic','procedural'].map(l=>
+    `<span class="chip">${esc(t(l))}: ${fmtN(counts[l]||0)}</span>`).join('');
+   const items=(j.items||[]).slice(0,60);
+   $('memList').innerHTML=items.length?items.map(i=>`<div class="card">
+     <div class="row"><h3 style="flex:1">${esc(i.title||t(i.layer)||i.layer)}</h3>
+     <span class="chip info">${esc(t(i.layer)||i.layer)}</span>
+     <button class="btn danger sm" data-del="${i.id}" type="button">${esc(t('delete'))}</button></div>
+     <div class="meta" style="white-space:pre-wrap">${esc(i.content)}</div>
+     <div class="meta-line">${esc(fmtDate(i.created_at))}${i.tags?' · '+esc(i.tags):''}</div></div>`).join('')
+    :stateBox('◉',t('memEmpty'));
+   $('memList').querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{
+    if(!await confirmBox(t('delete'),t('restoreConfirm')))return;
+    try{await api('/api/memory/'+b.dataset.del,{method:'DELETE'});toast(t('deleted'));load();}
+    catch(e){toast(e.message);}});
+  }catch(e){$('memList').innerHTML=stateBox('⚠',e.message,'memRetry');
+   const rb=$('memRetry');if(rb)rb.onclick=load;}};
+ $('memQ').addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(load,180);});
+ $('memLayer').onchange=load;
+ $('memAdd').onclick=async()=>{const content=$('memContent').value.trim();
+  if(!content){$('memContent').focus();return;}
+  try{await api('/api/memory',{method:'POST',body:{title:$('memTitle').value.trim(),content,layer:'semantic'}});
+   $('memContent').value='';$('memTitle').value='';toast(t('saved'));load();}
+  catch(e){toast(e.message);}};
+ $('memCons').onclick=async()=>{try{const j=await api('/api/memory/consolidate',{method:'POST',body:{}});
+   toast(t('saved')+' · '+fmtN(j.promoted_working_to_episodic||0));load();}catch(e){toast(e.message);}};
+ load();
+}
+/* ---------- approvals ---------- */
+let pendingApproval=null;
+async function renderApprovals(){
+ const p=pane('approvals',`<p class="lead">${esc(t('approvalsLead'))}</p>
+  <h3 style="font-size:14px;margin-bottom:6px">${esc(t('pending'))}</h3>
+  <div id="pendBox">${pendingApproval?
+   `<div class="approve-banner">⚠ ${esc(t('approvalNeeded'))}
+    <div class="meta" style="color:#ffe1ae;white-space:pre-wrap">${esc(pendingApproval.message)}</div>
+    <div class="row"><button class="btn sm" id="pendYes" type="button">✓ ${esc(t('approve'))}</button>
+    <button class="btn ghost sm" id="pendNo" type="button">${esc(t('reject'))}</button></div></div>`
+   :stateBox('✓',t('noPending'))}</div>
+  <div class="row" style="margin:14px 0"><button class="btn ghost" id="apPrefs" type="button">⚙ ${esc(t('openPrefs'))}</button></div>
+  <h3 style="font-size:14px;margin:16px 0 6px">${esc(t('history'))}</h3><div id="apList">${skel()}</div>
+  <h3 style="font-size:14px;margin:16px 0 6px">${esc(t('audit'))}</h3><div id="auList"></div>`);
+ const py=$('pendYes'),pn=$('pendNo');
+ if(py)py.onclick=()=>{const m=pendingApproval.message;pendingApproval=null;
+  recordApproval('chat.tool',m,true);closePanel();sendChat(m,true);};
+ if(pn)pn.onclick=()=>{recordApproval('chat.tool',pendingApproval.message,false);
+  pendingApproval=null;renderApprovals();};
+ $('apPrefs').onclick=()=>{closePanel();
+  document.querySelectorAll('.tools span').forEach(el=>{
+   if(el.textContent.trim()==='⚙')el.click();});};
+ try{const j=await api('/api/approvals');
+  const aps=(j.approvals||[]).slice(0,40),aus=(j.audit||[]).slice(0,40);
+  $('apList').innerHTML=aps.length?aps.map(a=>`<div class="card"><div class="row">
+    <h3 style="flex:1">${esc(a.action)}</h3>
+    <span class="chip ${a.approved?'ok':'bad'}">${esc(a.approved?t('approved'):t('rejected'))}</span></div>
+    <div class="meta">${esc(a.detail||'')}</div>
+    <div class="meta-line">${esc(fmtDate(a.created_at))}</div></div>`).join('')
+   :stateBox('✓',t('empty'));
+  $('auList').innerHTML=aus.length?aus.map(a=>`<div class="card">
+    <h3>${esc(a.action||a.event||'')}</h3><div class="meta">${esc(a.detail||'')}</div>
+    <div class="meta-line">${esc(fmtDate(a.created_at))}</div></div>`).join('')
+   :stateBox('◉',t('empty'));
+ }catch(e){$('apList').innerHTML=stateBox('⚠',e.message,'apRetry');
+  const rb=$('apRetry');if(rb)rb.onclick=renderApprovals;}
+}
+/* ---------- backup ---------- */
+async function renderBackup(){
+ const p=pane('backup',`<p class="lead">${esc(t('backupLead'))}</p>
+  <h3 style="font-size:14px;margin-bottom:6px">${esc(t('checkpoints'))}</h3>
+  <div class="row" style="margin-bottom:8px">
+   <button class="btn ghost" id="ckRollback" type="button">↩ ${esc(t('rollbackLatest'))}</button></div>
+  <div id="ckList">${skel()}</div>
+  <h3 style="font-size:14px;margin:20px 0 6px">${esc(t('memBackup'))}</h3>
+  <div class="card"><div class="meta">${esc(t('importNote'))}</div>
+   <div class="row" style="margin-top:10px">
+    <button class="btn" id="memExport" type="button">⬇ ${esc(t('exportMem'))}</button>
+    <button class="btn ghost" id="memImportBtn" type="button">⬆ ${esc(t('importMem'))}</button>
+    <input type="file" id="memImport" accept="application/json,.json" hidden></div>
+   <div class="meta-line" id="bkMsg" aria-live="polite"></div></div>`);
+ const load=async()=>{try{const j=await api('/api/checkpoints');
+   const items=(j.checkpoints||[]).slice(0,50);
+   $('ckList').innerHTML=items.length?items.map(c=>`<div class="card">
+     <div class="row"><h3 style="flex:1;word-break:break-all">${esc(c.path)}</h3>
+     <button class="btn ghost sm" data-restore="${esc(c.id)}" type="button">↩ ${esc(t('restore'))}</button></div>
+     <div class="meta">${esc(c.label||'')} · ${fmtN(c.size||0)} B · ${esc(fmtDate(c.created_at))}</div></div>`).join('')
+    :stateBox('↩',t('noCk'));
+   $('ckList').querySelectorAll('[data-restore]').forEach(b=>b.onclick=async()=>{
+    if(!await confirmBox(t('restoreConfirmT'),t('restoreConfirm')))return;
+    recordApproval('checkpoint.restore',b.dataset.restore,true);
+    try{const j=await api('/api/checkpoints/restore',{method:'POST',
+      body:{id:b.dataset.restore,approved:true}});
+     toast(t('restored')+' '+esc(j.path||''));load();
+    }catch(e){toast(e.message);}});
+  }catch(e){$('ckList').innerHTML=stateBox('⚠',e.message,'ckRetry');
+   const rb=$('ckRetry');if(rb)rb.onclick=load;}};
+ $('ckRollback').onclick=async()=>{
+  if(!await confirmBox(t('restoreConfirmT'),t('restoreConfirm')))return;
+  recordApproval('checkpoint.rollback','latest',true);
+  try{const j=await api('/api/checkpoints/rollback',{method:'POST',body:{n:1,approved:true}});
+   toast(t('restored')+' '+esc(j.path||''));load();}catch(e){toast(e.message);}};
+ $('memExport').onclick=async()=>{try{const j=await api('/api/memory/export');
+   const blob=new Blob([JSON.stringify(j,null,2)],{type:'application/json'});
+   const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+   a.download='sable-memory-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+   $('bkMsg').textContent=t('saved')+' · '+fmtN((j.items||[]).length)+' '+t('items');
+  }catch(e){$('bkMsg').textContent=e.message;}};
+ $('memImportBtn').onclick=()=>$('memImport').click();
+ $('memImport').onchange=async e=>{const f=e.target.files[0];if(!f)return;
+  try{const data=JSON.parse(await f.text());
+   const items=Array.isArray(data)?data:(data.items||[]);
+   if(!await confirmBox(t('importMem'),t('importNote')+' ('+fmtN(items.length)+' '+t('items')+')'))return;
+   recordApproval('memory.import',f.name,true);
+   const j=await api('/api/memory/import',{method:'POST',body:{approved:true,items}});
+   $('bkMsg').textContent=t('saved')+' · '+fmtN(j.imported||0);
+  }catch(err){$('bkMsg').textContent=err.message;}e.target.value='';};
+ load();
+}
+/* ---------- API / providers ---------- */
+const PROV_FALLBACK=[['ollama','Ollama','http://127.0.0.1:11434','qwen2.5-coder:3b'],
+ ['colab','Google Colab','','qwen3:14b'],['openai','OpenAI','https://api.openai.com/v1','gpt-4o-mini'],
+ ['anthropic','Anthropic','https://api.anthropic.com/v1','claude-3-5-haiku-latest'],
+ ['gemini','Gemini','https://generativelanguage.googleapis.com/v1beta','gemini-1.5-flash'],
+ ['groq','Groq','https://api.groq.com/openai/v1','openai/gpt-oss-120b'],
+ ['openrouter','OpenRouter','https://openrouter.ai/api/v1','openai/gpt-4o-mini'],
+ ['deepseek','DeepSeek','https://api.deepseek.com/v1','deepseek-chat'],
+ ['mistral','Mistral','https://api.mistral.ai/v1','mistral-small-latest'],
+ ['openai-compatible','Custom API','','']];
+async function renderApi(){
+ const p=pane('api',`<p class="lead">${esc(t('apiLead'))}</p>
+  <div class="chips" id="engChips"><span class="chip info">${esc(t('loading'))}</span></div>
+  <h3 style="font-size:14px;margin:14px 0 6px">${esc(t('configured'))}</h3>
+  <div id="provList">${skel()}</div>
+  <div class="card"><h3>⚙ ${esc(t('saveProvider'))}</h3>
+   <div class="field"><label for="pvType">${esc(t('providerType'))}</label>
+   <select id="pvType">${PROV_FALLBACK.map(x=>`<option value="${x[0]}">${esc(x[1])}</option>`).join('')}</select></div>
+   <div class="field"><label for="pvName">${esc(t('provName'))}</label><input id="pvName" autocomplete="off"></div>
+   <div class="field"><label for="pvBase">${esc(t('baseUrl'))}</label><input id="pvBase" autocomplete="off" spellcheck="false"></div>
+   <div class="field"><label for="pvModel">${esc(t('model'))}</label><input id="pvModel" autocomplete="off" spellcheck="false"></div>
+   <div class="field"><label for="pvKey">${esc(t('apiKey'))}</label>
+   <input id="pvKey" type="password" autocomplete="off" spellcheck="false">
+   <div class="hint" id="pvHint">${esc(t('keyHint'))}</div></div>
+   <label class="check"><input type="checkbox" id="pvSession"><span>${esc(t('sessionOnly'))}</span></label>
+   <div class="row"><button class="btn" id="pvSave" type="button">${esc(t('saveProvider'))}</button>
+   <button class="btn ghost" id="pvTest" type="button">${esc(t('testProvider'))}</button>
+   <button class="btn ghost" id="pvPrefs" type="button">⚙ ${esc(t('openPrefs'))}</button></div>
+   <div class="meta-line" id="pvMsg" aria-live="polite"></div></div>`);
+ const syncType=()=>{const f=PROV_FALLBACK.find(x=>x[0]===$('pvType').value)||PROV_FALLBACK[0];
+  if(!$('pvName').value||PROV_FALLBACK.some(x=>x[0]===$('pvName').value))$('pvName').value=f[0];
+  $('pvBase').value=f[2];$('pvModel').value=f[3];
+  $('pvSession').checked=f[0]==='colab';$('pvSession').disabled=f[0]==='colab';
+  $('pvHint').textContent=f[0]==='colab'?t('colabNote'):t('keyHint');};
+ $('pvType').onchange=syncType;syncType();
+ const load=async()=>{
+  api('/api/engine/status').then(j=>{const c=$('engChips');if(!c)return;
+   c.innerHTML=`<span class="chip ok">${esc(t('engineNow'))}: ${esc(j.active_engine||'—')}</span>
+    <span class="chip ${j.api&&j.api.configured?'ok':''}">API: ${esc(j.api&&j.api.configured?(j.api.providers||[]).join(', '):t('noKey'))}</span>
+    <span class="chip ${j.colab&&j.colab.state==='alive'?'ok':j.colab&&j.colab.configured?'warn':''}">Colab: ${esc(j.colab?j.colab.state:'—')}</span>
+    <span class="chip ${j.ollama&&j.ollama.running?'ok':'bad'}">Ollama: ${esc(j.ollama&&j.ollama.running?fmtN((j.ollama.models||[]).length)+' '+t('items'):t('backendOffline'))}</span>`;
+   updateEngineBar(j.active_engine);}).catch(()=>{});
+  try{const j=await api('/api/providers');const list=j.configured||[];
+   $('provList').innerHTML=list.length?list.map(pr=>`<div class="card">
+     <div class="row"><h3 style="flex:1">${esc(pr.name)} <span class="chip">${esc(pr.type)}</span></h3>
+     <span class="chip ${pr.has_key?'ok':'warn'}">${esc(pr.has_key?t('hasKey'):t('noKey'))}</span>
+     ${pr.session_only?`<span class="chip info">${esc(t('sessionOnly'))}</span>`:''}</div>
+     <div class="meta">${esc(pr.model||'')} · ${esc(pr.base_url||'')}</div>
+     <div class="row" style="margin-top:9px">
+      <button class="btn ghost sm" data-def="${esc(pr.name)}" type="button">${esc(t('makeDefault'))}</button>
+      <button class="btn ghost sm" data-test="${esc(pr.type)}" data-name="${esc(pr.name)}" type="button">${esc(t('testProvider'))}</button>
+      <button class="btn danger sm" data-delprov="${esc(pr.name)}" type="button">${esc(t('delete'))}</button></div></div>`).join('')
+    :stateBox('⚙',t('noProviders'));
+   $('provList').querySelectorAll('[data-def]').forEach(b=>b.onclick=async()=>{
+    try{await api('/api/providers/default',{method:'POST',
+      body:{name:b.dataset.def,approved:true}});toast(t('saved'));}catch(e){toast(e.message);}});
+   $('provList').querySelectorAll('[data-test]').forEach(b=>b.onclick=async()=>{
+    b.disabled=true;try{const j=await api('/api/providers/test',{method:'POST',timeout:60000,
+      body:{type:b.dataset.test,name:b.dataset.name}});
+     toast(j.ok?'✓ '+t('done'):(j.error||t('failed')));
+    }catch(e){toast(e.message);}finally{b.disabled=false;}});
+   $('provList').querySelectorAll('[data-delprov]').forEach(b=>b.onclick=async()=>{
+    if(!await confirmBox(t('delete'),b.dataset.delprov))return;
+    try{await api('/api/providers/'+encodeURIComponent(b.dataset.delprov)+'?approved=true',{method:'DELETE'});
+     toast(t('deleted'));load();}catch(e){toast(e.message);}});
+  }catch(e){$('provList').innerHTML=stateBox('⚠',e.message,'pvRetry');
+   const rb=$('pvRetry');if(rb)rb.onclick=load;}};
+ const payload=()=>({type:$('pvType').value,name:$('pvName').value.trim()||$('pvType').value,
+  base_url:$('pvBase').value.trim(),model:$('pvModel').value.trim(),
+  api_key:$('pvKey').value,session_only:$('pvSession').checked});
+ $('pvSave').onclick=async()=>{const b=$('pvSave');b.disabled=true;
+  try{await api('/api/providers',{method:'POST',body:payload()});
+   $('pvKey').value='';$('pvMsg').textContent=t('saved');toast(t('saved'));load();
+  }catch(e){$('pvMsg').textContent=e.message;}finally{b.disabled=false;}};
+ $('pvTest').onclick=async()=>{const b=$('pvTest');b.disabled=true;
+  $('pvMsg').textContent=t('loading');
+  try{const j=await api('/api/providers/test',{method:'POST',timeout:60000,body:payload()});
+   $('pvMsg').textContent=j.ok?'✓ '+t('done')+' · '+esc(j.model||''):(j.error||t('failed'));
+  }catch(e){$('pvMsg').textContent=e.message;}finally{b.disabled=false;}};
+ $('pvPrefs').onclick=()=>{closePanel();
+  document.querySelectorAll('.tools span').forEach(el=>{
+   if(el.textContent.trim()==='⚙')el.click();});};
+ load();
+}
+const RENDER={agents:renderAgents,skills:renderSkills,memory:renderMemory,
+ approvals:renderApprovals,backup:renderBackup,api:renderApi};
+/* ---------- chat send override: approval banner, usage footer, honest errors ---------- */
+const chatEl=$('chat'),inputEl=$('input'),sendBtn=$('send');
+let sending=false;
+function addUser(t){const d=document.createElement('div');d.className='msg-user';
+ d.textContent=t;chatEl.appendChild(d);chatEl.scrollTop=chatEl.scrollHeight;}
+function addAgent(html){const d=document.createElement('div');d.className='msg-agent';
+ d.innerHTML=html;chatEl.appendChild(d);chatEl.scrollTop=chatEl.scrollHeight;return d;}
+async function sendChat(text,approved){
+ const msg=(text!=null?text:inputEl.value).trim();
+ if(!msg||sending)return;sending=true;
+ if(text==null)inputEl.value='';
+ addUser(msg);sendBtn.disabled=true;
+ const wait=addAgent(`<span class="typing" aria-label="${esc(t('workingNow'))}"><i></i><i></i><i></i></span>
+  <span class="explored"> ${esc(t('workingNow'))}… <span class="clock">0s</span></span>`);
+ const t0=performance.now();
+ const tick=setInterval(()=>{const c=wait.querySelector('.clock');
+  if(c)c.textContent=fmtN(Math.round((performance.now()-t0)/1000))+'s';},500);
+ try{const provider=localStorage.getItem('sable-provider')||'ollama';
+  const body={message:msg,approved:!!approved};
+  if(provider&&provider!=='ollama'){body.provider=provider;
+   if(provider==='groq')body.model=localStorage.getItem('sable-groq-model')||undefined;}
+  const j=await api('/api/chat',{method:'POST',timeout:180000,body});
+  const needs=(j.tools||[]).some(x=>x&&x.status==='approval_required')||
+   /موافقة ظاهرة|approval_required/.test(String(j.reply||''));
+  wait.innerHTML=window.md?md(String(j.reply||'')):'<p>'+esc(j.reply||'')+'</p>';
+  const foot=[];
+  if(j.agent)foot.push(esc(j.agent));
+  if(j.usage&&j.usage.provider)foot.push(t('via')+' '+esc(j.usage.provider)+
+   (j.usage.model?' · '+esc(j.usage.model):''));
+  if(j.skills_used&&j.skills_used.length)foot.push(t('skillsUsed')+': '+
+   esc(j.skills_used.map(s=>s.name||s).join(', ')));
+  if((j.tools||[]).length)foot.push(fmtN(j.tools.length)+' '+t('toolsUsed'));
+  if(foot.length)wait.insertAdjacentHTML('beforeend',
+   `<div class="meta-line">${foot.join(' · ')}</div>`);
+  if(needs&&!approved){pendingApproval={message:msg};
+   wait.insertAdjacentHTML('beforeend',`<div class="approve-banner">⚠ ${esc(t('approvalNeeded'))}
+    <div class="row"><button class="btn sm" type="button" data-ap-yes>✓ ${esc(t('approve'))}</button>
+    <button class="btn ghost sm" type="button" data-ap-no>${esc(t('reject'))}</button></div></div>`);
+   const y=wait.querySelector('[data-ap-yes]'),n=wait.querySelector('[data-ap-no]');
+   y.onclick=()=>{pendingApproval=null;recordApproval('chat.tool',msg,true);
+    y.closest('.approve-banner').remove();sendChat(msg,true);};
+   n.onclick=()=>{pendingApproval=null;recordApproval('chat.tool',msg,false);
+    n.closest('.approve-banner').remove();toast(t('rejected'));};}
+ }catch(e){wait.innerHTML=`<div class="errbox">${esc(e.message)}<br>
+   <button type="button">${esc(t('retry'))}</button></div>`;
+  wait.querySelector('button').onclick=()=>{wait.remove();sendChat(msg,approved);};}
+ clearInterval(tick);sending=false;
+ sendBtn.disabled=!inputEl.value.trim();chatEl.scrollTop=chatEl.scrollHeight;inputEl.focus();}
+sendBtn.onclick=()=>sendChat();
+document.addEventListener('keydown',e=>{
+ if(e.target===inputEl&&e.key==='Enter'){e.preventDefault();e.stopPropagation();sendChat();}
+ if(e.key==='Escape'){if($('confirmGate').classList.contains('open'))cfDone(false);else closePanel();}
+},true);
+/* mic with honest errors */
+$('mic').onclick=()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){toast(t('speechUnsupported'));return;}
+ const rec=new SR();rec.lang=lang==='ar'?'ar-IQ':'en-US';
+ toast(t('listening'));
+ rec.onresult=e=>{inputEl.value=e.results[0][0].transcript;
+  sendBtn.disabled=false;inputEl.focus();};
+ rec.onerror=e=>toast(e.error==='not-allowed'?t('guestBlocked'):t('speechUnsupported'));
+ try{rec.start();}catch(e){toast(t('speechUnsupported'));}};
+/* demo sessions: honest toast + tab title */
+document.querySelectorAll('.sess').forEach(s=>s.addEventListener('click',()=>{
+ const title=s.querySelector('.t');const tab=document.querySelector('.topbar .tab');
+ if(tab&&title)tab.innerHTML='<span class="dot"></span>'+esc(title.textContent.toUpperCase());
+ toast(t('demoSession'));}));
+/* engine status in bottom bar, light poll only while visible */
+function updateEngineBar(active){const b=document.querySelector('.bottombar .off');
+ if(b&&active)b.textContent='⚡ '+active;}
+async function pollEngine(){if(document.hidden)return;
+ try{const j=await api('/api/engine/status',{timeout:8000});
+  updateEngineBar(j.active_engine);
+  const ready=t('backendReady');
+  if($('backendState'))$('backendState').textContent=ready;
+  if($('backendState2'))$('backendState2').textContent=ready;
+ }catch(e){const off=t('backendOffline');
+  if($('backendState'))$('backendState').textContent=off;
+  if($('backendState2'))$('backendState2').textContent=off;}}
+const offBtn=document.querySelector('.bottombar .off');
+if(offBtn){offBtn.style.cursor='pointer';offBtn.setAttribute('role','button');offBtn.tabIndex=0;
+ offBtn.title=t('api');offBtn.onclick=()=>openPanel('api');
+ offBtn.addEventListener('keydown',e=>{if(e.key==='Enter')openPanel('api');});}
+pollEngine();setInterval(pollEngine,45000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)pollEngine();});
+/* model picker: selecting a key provider without a key opens API panel honestly */
+document.addEventListener('click',e=>{
+ const row=e.target.closest&&e.target.closest('#mpList [data-id]');
+ if(!row)return;const id=row.dataset.id;
+ if(['ollama','colab','groq'].includes(id))return;
+ setTimeout(async()=>{try{const j=await api('/api/providers',{timeout:8000});
+   const ok=(j.configured||[]).some(p=>p.type===id&&p.has_key);
+   if(!ok){toast(t('needKey'));openPanel('api');}
+  }catch(err){}},60);});
+/* auth guest + loading honesty */
+const guestBtn=$('authGuest');
+if(guestBtn)guestBtn.onclick=async()=>{guestBtn.disabled=true;
+ try{await api('/api/auth/guest',{method:'POST',body:{}});
+  $('authGate').classList.remove('open');location.reload();
+ }catch(e){const err=$('authErr');err.textContent=e.message;err.style.display='block';
+  guestBtn.disabled=false;}};
+/* ---------- apply language to the whole chrome ---------- */
+function setText(sel,txt){const e=document.querySelector(sel);if(e)e.textContent=txt;}
+function applyLang(){
+ document.documentElement.lang=lang;document.documentElement.dir=t('dir');
+ localStorage.setItem('sable-lang',lang);
+ setText('#skipLink',t('skip'));
+ const tabs=document.querySelectorAll('.tabs span');
+ if(tabs[0])tabs[0].textContent=t('sessions');if(tabs[1])tabs[1].textContent=t('profiles');
+ const navLabels=[t('newSession'),t('capabilities'),t('messaging'),t('artifacts'),t('scheduled')];
+ document.querySelectorAll('.nav a').forEach((a,i)=>{
+  if(i<5){const nodes=[...a.childNodes].filter(n=>n.nodeType===3);
+   if(nodes[0])nodes[0].textContent=navLabels[i];}});
+ TABS.forEach(k=>{const s=document.querySelector(`[data-navlabel="${k}"]`);
+  if(s)s.textContent=t(k);});
+ const si=$('sessSearch');if(si){si.placeholder=t('searchSessions');si.setAttribute('aria-label',t('searchSessions'));}
+ const secs=document.querySelectorAll('.sec');
+ const secLabels=['▦ '+t('pinned'),'▦ '+t('sessions'),t('earlierToday'),t('yesterday'),t('earlierWeek'),t('lastWeek')];
+ secs.forEach((s,i)=>{if(secLabels[i]){const rule=s.querySelector('.rule');
+  s.textContent=secLabels[i];if(rule)s.appendChild(rule);}});
+ inputEl.placeholder=t('followUp');inputEl.setAttribute('aria-label',t('followUp'));
+ sendBtn.setAttribute('aria-label',t('send'));sendBtn.title=t('send');
+ $('mic').setAttribute('aria-label',t('voiceInput'));$('mic').title=t('voiceInput');
+ const cb=$('callBtn');if(cb){cb.setAttribute('aria-label',t('voiceCall'));cb.title=t('voiceCall');}
+ $('menuBtn').setAttribute('aria-label',t('menu'));
+ $('plusTab').setAttribute('aria-label',t('newSession'));$('plusTab').title=t('newSession');
+ document.querySelectorAll('.tools span').forEach(el=>{const g=el.textContent.trim();
+  el.title=g==='⚙'?t('customize'):g==='▦'?t('modelsTools'):g==='⇄'?t('toggleSide'):t('fullscreen');
+  el.setAttribute('aria-label',el.title);});
+ const plus=document.querySelector('.composer .plus');
+ if(plus){plus.title=t('commands');plus.setAttribute('aria-label',t('commands'));}
+ const prof=document.querySelector('.side-foot .prof');
+ if(prof)prof.title=t('customize');
+ /* auth */
+ const modeCreate=/Create|أنشئ/.test(($('authSubmit')||{}).textContent||'')&&
+  !/Sign|سجّل/.test(($('authSubmit')||{}).textContent||'');
+ setText('#authTitle',modeCreate?t('createAccount'):t('signIn'));
+ const authP=document.querySelector('.authCard p');if(authP)authP.textContent=t('authSub');
+ const labels=document.querySelectorAll('.authCard label');
+ if(labels[0])labels[0].textContent=t('email');if(labels[1])labels[1].textContent=t('password');
+ setText('#authSubmit',modeCreate?t('createBtn'):t('signInBtn'));
+ setText('#authSwitch',modeCreate?t('haveAccount'):t('newHere'));
+ setText('#authGuest',t('guest'));setText('.authOr',t('or'));
+ const eye=$('authEye');if(eye)eye.title=t('showPass');
+ const an=document.querySelector('.authNote');if(an)an.textContent=t('authNote');
+ const ap=$('authPass');if(ap)ap.placeholder=t('passPh');
+ const profTxt=document.querySelector('.side-foot .prof');
+ if(profTxt){[...profTxt.childNodes].forEach(n=>{if(n.nodeType===3&&/Profiles|الملفات/.test(n.textContent))n.textContent=lang==='ar'?'الملفات':'Profiles';});}
+ document.querySelectorAll('.sess .when').forEach(w=>{if(!w.dataset.orig)w.dataset.orig=w.textContent;
+  const m=w.dataset.orig.match(/^(\d+)([mhd])$/);
+  w.textContent=(lang==='ar'&&m)?fmtN(m[1])+' '+({m:'د',h:'س',d:'ي'}[m[2]]):w.dataset.orig;});
+ /* prefs form translation (original Arabic captured once) */
+ const pf=$('prefsForm');
+ if(pf){const els=pf.querySelectorAll('h2,p,label,option,button');
+  const EN=['Customize Sable your way','Your settings are isolated to you. “Unlimited” removes token caps, never approval for sensitive actions.',
+   'API mode','Limited — token caps I set','Unlimited — no daily token cap','Daily token cap','Max tokens per reply','Routing',
+   'API first, then Colab, then Ollama','Colab first, then API, then Ollama','Local only — no API spend','Approvals',
+   'Approve sensitive & external actions','Approve every action','Call personality','Playful, scolds with love','Calm','Strict',
+   'Save with my approval','Close'];
+  els.forEach((el,i)=>{if(el.dataset.orig==null)el.dataset.orig=el.textContent;
+   el.textContent=lang==='en'?(EN[i]||el.dataset.orig):el.dataset.orig;});}
+ /* model picker */
+ const mpH=document.querySelector('#modelPicker h3');if(mpH)mpH.textContent=t('modelsTitle');
+ const mpSub=document.querySelector('#modelPicker .sub');if(mpSub)mpSub.textContent=t('modelsSub');
+ const cs=$('catSearch');if(cs)cs.placeholder=t('catSearch');
+ /* call */
+ setText('.call-title',t('callTitle'));setText('#callStatus',t('callSub'));
+ setText('.call-note',t('callNote'));
+ const cap=$('callCaption');
+ if(cap&&!/لحظة|أنفذ|أحتاج/.test(cap.textContent))cap.textContent=t('callCaption');
+ document.querySelectorAll('.msg-user,.msg-agent').forEach(d=>d.dir='auto');
+ const bb=document.querySelectorAll('.bottombar span');
+ if(bb.length)bb[bb.length-1].dir='ltr';
+ /* empty state if present */
+ const eh=document.querySelector('.empty h2');if(eh)eh.textContent=t('emptyH');
+ const ep=document.querySelector('.empty p');if(ep)ep.textContent=t('emptyP');
+ /* lang buttons */
+ document.querySelectorAll('.lang-btn').forEach(b=>b.textContent=t('langName'));
+ renderTabs();
+ /* re-render loaded panes in the new language */
+ Object.keys(loaded).forEach(k=>{if(loaded[k])RENDER[k]();});
+ pollEngine();
+}
+/* language toggle in topbar */
+const langBtn=document.createElement('button');
+langBtn.className='lang-btn';langBtn.type='button';langBtn.id='langBtn';
+langBtn.setAttribute('aria-label','Switch language / تبديل اللغة');
+langBtn.onclick=()=>{lang=lang==='ar'?'en':'ar';applyLang();};
+const tools=document.querySelector('.topbar .tools');
+if(tools)tools.insertBefore(langBtn,tools.firstChild);
+$('panelLang').onclick=()=>{lang=lang==='ar'?'en':'ar';applyLang();};
+/* deep links for screenshots / sharing state */
+const q=new URLSearchParams(location.search);
+if(q.get('lang')==='en'||q.get('lang')==='ar')lang=q.get('lang');
+applyLang();
+if(TABS.includes(q.get('panel'))){const g=$('authGate');if(g)g.style.display='none';openPanel(q.get('panel'));}
+window.sablePanel={open:openPanel,close:closePanel,setLang:l=>{lang=l;applyLang();}};
+})();
+</script>
+
 </body>
 </html>

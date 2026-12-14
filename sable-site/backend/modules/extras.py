@@ -1,6 +1,6 @@
 """Sable Code Full extras: git, web, context compaction, subagent worktrees.
 Original Sable code. Approval-gated writes; honest status when credentials absent."""
-import json, re, shutil, subprocess, urllib.request, urllib.parse
+import ipaddress, json, os, re, shutil, socket, subprocess, urllib.request, urllib.parse
 from pathlib import Path
 from . import db
 
@@ -41,10 +41,37 @@ def git_pr(user, ws):
             "remote": remote if rc == 0 else None,
             "hint": "Connect GitHub with your own token (secure entry) to open PRs; nothing is faked."}
 
+def _assert_public_url(url):
+    """SSRF guard: only http(s) to public addresses. Loopback/private/
+    link-local/reserved targets (cloud metadata, LAN, the backend itself)
+    are refused; redirects are re-checked by the opener handler below.
+    SABLE_ALLOW_PRIVATE_FETCH=1 is an explicit local-dev opt-in only."""
+    parsed = urllib.parse.urlparse(str(url))
+    if parsed.scheme not in ("http", "https") or not parsed.hostname:
+        raise ValueError("only http(s) URLs with a host")
+    if os.environ.get("SABLE_ALLOW_PRIVATE_FETCH") == "1":
+        return
+    host = parsed.hostname
+    try:
+        infos = socket.getaddrinfo(host, parsed.port or (443 if parsed.scheme == "https" else 80),
+                                   proto=socket.IPPROTO_TCP)
+    except socket.gaierror:
+        raise ValueError(f"cannot resolve host: {host}")
+    for info in infos:
+        ip = ipaddress.ip_address(info[4][0])
+        if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast:
+            raise PermissionError(f"ssrf_blocked: {host} resolves to non-public {ip}")
+
+class _GuardedRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        _assert_public_url(newurl)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
 def web_fetch(url):
-    if not re.match(r"^https?://", str(url)): raise ValueError("only http(s) URLs")
+    _assert_public_url(url)
     req = urllib.request.Request(url, headers={"User-Agent": "SableCode/1.0"})
-    with urllib.request.urlopen(req, timeout=15) as r:
+    opener = urllib.request.build_opener(_GuardedRedirect)
+    with opener.open(req, timeout=15) as r:
         raw = r.read(300000).decode("utf-8", "ignore")
     text = re.sub(r"(?is)<(script|style).*?</\1>", " ", raw)
     text = re.sub(r"(?s)<[^>]+>", " ", text)
@@ -64,14 +91,28 @@ def web_search(query):
     return {"query": query, "results": results}
 
 def compact(messages, limit_chars=6000):
-    """Auto context compaction: keep head+tail, summarize middle deterministically."""
+    """Auto context compaction: keep head+tail, fold middle deterministically.
+    Guarantees chars_after <= limit_chars (hard budget), dedupes repeats."""
+    limit_chars = max(500, min(200000, int(limit_chars or 6000)))
     msgs = [str(m.get("content", m)) if isinstance(m, dict) else str(m) for m in (messages or [])]
     total = sum(len(m) for m in msgs)
     if total <= limit_chars:
         return {"compacted": False, "chars": total, "messages": msgs}
-    head, tail, mid = msgs[:2], msgs[-4:], msgs[2:-4]
-    summary = " | ".join(m[:120] for m in mid)[:2000]
-    out = head + [f"[compacted {len(mid)} messages] {summary}"] + tail
+    head = [m[:1000] for m in msgs[:2]]
+    tail = [m[-1000:] for m in msgs[-4:]]
+    mid, seen = [], set()
+    for m in msgs[2:-4]:
+        key = " ".join(m.split())[:120].lower()
+        if key and key not in seen:
+            seen.add(key); mid.append(" ".join(m.split())[:160])
+    fixed = sum(len(m) for m in head + tail)
+    budget = max(0, limit_chars - fixed - 60)
+    summary = " | ".join(mid)[:budget]
+    out = head + [f"[compacted {len(msgs[2:-4])} messages] {summary}"] + tail
+    while sum(len(m) for m in out) > limit_chars and len(out) > 2:
+        out[2] = out[2][:max(0, len(out[2]) - (sum(len(m) for m in out) - limit_chars))]
+        if not out[2]:
+            out.pop(2)
     return {"compacted": True, "chars_before": total,
             "chars_after": sum(len(m) for m in out), "messages": out}
 

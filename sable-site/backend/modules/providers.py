@@ -10,7 +10,7 @@ first), 2) Colab 14B tunnel, 3) Ollama local (qwen2.5-coder:3b coding /
 qwen2.5:1.5b light) as instant fallback, 4) local rules. Every hop and its reason
 is recorded in steps. Service never stops because one engine died.
 """
-import base64, json, os, time, urllib.request, urllib.error, uuid
+import base64, hashlib, json, os, threading, time, urllib.request, urllib.error, uuid
 from . import db
 from .security import encrypt, decrypt, redact
 from . import prefs as prefs_mod
@@ -69,7 +69,47 @@ CATALOG = {
 }
 _session_keys = {}       # (user,name)->key session-only
 _session_providers = {}  # (user,name)->{type,base_url,model,key}  (Colab lives only here)
+_session_seen = {}       # (user,name)->last save ts; session secrets expire
+SESSION_TTL = int(os.environ.get("SABLE_SESSION_KEY_TTL", str(12 * 3600)))
+MAX_SESSION_PER_USER = 20
 _ollama_cache = {"at": 0, "models": None}
+# Circuit breaker: a dead engine (expired Colab tunnel, down API) is skipped
+# for a cooldown instead of eating a full timeout on every message.
+_breaker = {}            # (user,engine)->{fails, open_until}
+_breaker_lock = threading.Lock()
+BREAKER_COOLDOWN = int(os.environ.get("SABLE_BREAKER_COOLDOWN", "30"))
+MAX_RESPONSE_BYTES = 4 * 1024 * 1024
+
+def _prune_sessions(user=None):
+    now = time.time()
+    for store in (_session_keys, _session_providers):
+        for key in [k for k in store
+                    if now - _session_seen.get(k, now) > SESSION_TTL
+                    and (user is None or k[0] == user)]:
+            store.pop(key, None); _session_seen.pop(key, None)
+    if user is not None:  # cap per user: oldest session entries die first
+        mine = sorted((k for k in _session_seen if k[0] == user),
+                      key=lambda k: _session_seen[k])
+        for key in mine[:-MAX_SESSION_PER_USER] if len(mine) > MAX_SESSION_PER_USER else []:
+            _session_keys.pop(key, None); _session_providers.pop(key, None)
+            _session_seen.pop(key, None)
+
+def _breaker_open(user, engine):
+    with _breaker_lock:
+        st = _breaker.get((user, engine))
+        return bool(st and st["open_until"] > time.time())
+
+def _breaker_record(user, engine, ok):
+    with _breaker_lock:
+        if ok:
+            _breaker.pop((user, engine), None)
+        else:
+            st = _breaker.setdefault((user, engine), {"fails": 0, "open_until": 0})
+            st["fails"] += 1
+            st["open_until"] = time.time() + BREAKER_COOLDOWN
+            if len(_breaker) > 500:  # bounded memory
+                oldest = min(_breaker, key=lambda k: _breaker[k]["open_until"])
+                _breaker.pop(oldest, None)
 
 class ProviderError(Exception):
     def __init__(self, code, message): super().__init__(message); self.code = code
@@ -103,6 +143,7 @@ def save(user, body):
     if ptype == "colab":  # forced session-only: URL+token never touch disk
         if not base: raise ValueError("Colab tunnel base_url required (entered by the user in the UI)")
         _session_providers[(user, name)] = {"type": "colab", "base_url": base, "model": model, "key": key}
+        _session_seen[(user, name)] = time.time(); _prune_sessions(user)
         db.audit(user, "provider.save", f"{name} type=colab session_only=True has_token={bool(key)}")
         return {"id": None, "type": "colab", "name": name, "base_url": base, "model": model,
                 "has_key": bool(key), "session_only": True, "note": COLAB_NOTE}
@@ -110,6 +151,7 @@ def save(user, body):
     enc = ""
     if key and session_only:
         _session_keys[(user, name)] = key
+        _session_seen[(user, name)] = time.time(); _prune_sessions(user)
     elif key:
         enc = encrypt(key); _session_keys.pop((user, name), None)
     else:
@@ -150,11 +192,13 @@ def _resolve(user, body):
             "key": str(body.get("api_key") or ""), "name": str(body.get("name") or ptype)}
 
 def colab_configured(user):
+    _prune_sessions(user)
     return any(u == user and c["type"] == "colab" and c["base_url"] and c["key"]
                for (u, _), c in _session_providers.items())
 
 def api_providers(user):
     """Saved/session API providers holding a user key (the first-choice brain)."""
+    _prune_sessions(user)
     out = [r["name"] for r in db.query(
         "SELECT name FROM providers WHERE user_id=? AND type NOT IN ('ollama','colab') AND api_key_enc!='' ORDER BY id", (user,))]
     out += [name for (u, name) in _session_keys if u == user and name not in out]
@@ -164,7 +208,10 @@ def _http(method, url, payload=None, headers=None, timeout=30):
     req = urllib.request.Request(url, data=json.dumps(payload).encode() if payload is not None else None,
                                  headers={"Content-Type": "application/json", **(headers or {})}, method=method)
     with urllib.request.urlopen(req, timeout=timeout) as resp:
-        raw = resp.read().decode(errors="replace")
+        raw = resp.read(MAX_RESPONSE_BYTES + 1)
+        if len(raw) > MAX_RESPONSE_BYTES:
+            raise ProviderError("response_too_large", "provider response exceeded 4MB cap")
+        raw = raw.decode(errors="replace")
         return resp.status, (json.loads(raw) if raw.strip() else {})
 
 def ollama_models(force=False):
@@ -195,13 +242,18 @@ def _colab_probe(cfg, timeout=5):
             last = redact(str(e))[:200]; break
     return {"ok": False, "error": last or "unreachable"}
 
-_colab_probe_cache = {"at": 0.0, "key": "", "probe": None}
+_colab_probe_cache = {}  # sha256(url+token) -> (at, probe); token never stored
+def _probe_key(cfg):
+    return hashlib.sha256((cfg["base_url"] + "\x00" + cfg.get("key", "")).encode()).hexdigest()
 def _colab_probe_cached(cfg):
-    key = cfg["base_url"]
-    if _colab_probe_cache["key"] == key and time.time() - _colab_probe_cache["at"] < 15:
-        return _colab_probe_cache["probe"]
+    key = _probe_key(cfg)
+    hit = _colab_probe_cache.get(key)
+    if hit and time.time() - hit[0] < 15:
+        return hit[1]
     probe = _colab_probe(cfg, timeout=4)
-    _colab_probe_cache.update(at=time.time(), key=key, probe=probe)
+    if len(_colab_probe_cache) > 100:
+        _colab_probe_cache.clear()
+    _colab_probe_cache[key] = (time.time(), probe)
     return probe
 
 def warm_local():
@@ -293,8 +345,12 @@ def chat(user, body, system, message, timeout=60):
     except Exception as e:
         _record(user, cfg["name"], 0, 0, redact(str(e))[:300])
         raise ProviderError("unreachable", f"Provider '{cfg['name']}' unreachable: {redact(str(e))[:200]}")
+    if not str(text or "").strip():
+        _record(user, cfg["name"], pt, ct, "empty_response")
+        raise ProviderError("empty_response",
+                            f"Provider '{cfg['name']}' returned an empty reply; falling back.")
     _record(user, cfg["name"], pt, ct, "")
-    return text, {"prompt_tokens": pt, "completion_tokens": ct, "provider": cfg["name"],
+    return str(text), {"prompt_tokens": pt, "completion_tokens": ct, "provider": cfg["name"],
                   "type": cfg["type"], "model": cfg["model"]}
 
 def _record(user, name, pt, ct, error):
@@ -337,6 +393,10 @@ def routed_chat(user, body, system, message, heavy=False, coding=False):
     last_error = None
     for attempt_body, reason in attempts:
         label = attempt_body.get("provider") or attempt_body.get("type")
+        if not explicit and _breaker_open(user, str(label)):
+            steps.append({"engine": label, "status": "skipped_circuit_open",
+                          "routing_reason": f"engine failed recently; cooldown {BREAKER_COOLDOWN}s, instant fallback"})
+            continue
         if str(label).lower() not in ("ollama", "colab"):
             try: prefs_mod.check_api_allowed(user)
             except PermissionError as e:
@@ -344,9 +404,11 @@ def routed_chat(user, body, system, message, heavy=False, coding=False):
                 continue
         try:
             text, usage = chat(user, attempt_body, system, message)
+            _breaker_record(user, str(label), ok=True)
             steps.append({"engine": label, "model": usage["model"], "status": "ok", "routing_reason": reason})
             return text, usage, steps
         except ProviderError as e:
+            _breaker_record(user, str(label), ok=False)
             last_error = e
             steps.append({"engine": label, "status": "failed", "routing_reason": reason,
                           "error_code": e.code, "error": str(e)[:300]})
@@ -357,7 +419,10 @@ def _http_bytes(url, payload, headers, timeout=60):
     req = urllib.request.Request(url, data=json.dumps(payload).encode(),
         headers={"Content-Type": "application/json", **headers}, method="POST")
     with urllib.request.urlopen(req, timeout=timeout) as resp:
-        return resp.status, resp.headers.get_content_type(), resp.read()
+        data = resp.read(25 * 1024 * 1024 + 1)
+        if len(data) > 25 * 1024 * 1024:
+            raise ProviderError("response_too_large", "provider audio exceeded 25MB cap")
+        return resp.status, resp.headers.get_content_type(), data
 
 def _http_multipart(url, fields, filename, data, headers, timeout=60):
     boundary = "sable-" + uuid.uuid4().hex
@@ -369,7 +434,10 @@ def _http_multipart(url, fields, filename, data, headers, timeout=60):
     req = urllib.request.Request(url, data=b"".join(chunks), method="POST",
         headers={"Content-Type": f"multipart/form-data; boundary={boundary}", **headers})
     with urllib.request.urlopen(req, timeout=timeout) as resp:
-        raw = resp.read().decode(errors="replace")
+        raw = resp.read(MAX_RESPONSE_BYTES + 1)
+        if len(raw) > MAX_RESPONSE_BYTES:
+            raise ProviderError("response_too_large", "provider response exceeded 4MB cap")
+        raw = raw.decode(errors="replace")
         return resp.status, (json.loads(raw) if raw.strip() else {})
 
 def invoke_groq(user, body):
@@ -432,7 +500,7 @@ def test_provider(user, body):
             return {"ok": False, "error_code": "no_token",
                     "error": "Colab token missing: the user enters it in the UI (session-only), never in chat.", "note": COLAB_NOTE}
         probe = _colab_probe(cfg)
-        _colab_probe_cache.update(at=time.time(), key=cfg["base_url"], probe=probe)  # explicit test refreshes status cache
+        _colab_probe_cache[_probe_key(cfg)] = (time.time(), probe)  # explicit test refreshes status cache
         return {**probe, "provider": "colab", "model": cfg["model"], "note": COLAB_NOTE,
                 **({} if probe["ok"] else {"error_code": "colab_dead",
                     "error": f"Colab tunnel unreachable ({probe.get('error')}). الرابط مؤقت ويموت بانقطاع جلسة Colab؛ أعد تشغيل الخلية والصق الرابط والتوكن الجديدين بنفسك. Ollama المحلي يعمل احتياطياً."})}
@@ -451,6 +519,7 @@ def delete_provider(user, name, approved):
     if not approved:
         raise PermissionError("approval_required: deleting your API provider needs explicit approval (approved=true)")
     _session_keys.pop((user,name),None); _session_providers.pop((user,name),None)
+    _session_seen.pop((user,name),None)
     cur=db.query_one("SELECT id FROM providers WHERE user_id=? AND name=?",(user,name))
     if cur: db.execute("DELETE FROM providers WHERE user_id=? AND name=?",(user,name))
     db.audit(user,"provider.delete",name)

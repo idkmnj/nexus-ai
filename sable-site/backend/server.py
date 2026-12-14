@@ -13,7 +13,7 @@ kept, approval-gated, and makes no web-control claim).
 Run:  python3 server.py [--port 8765]   Env: SABLE_DATA_DIR, SABLE_WORKSPACE,
       SABLE_FRONTEND_DIR, OLLAMA_HOST, SABLE_SECRET (optional).
 """
-import argparse, base64, gzip, hashlib, json, mimetypes, os, re, sys, threading, time
+import argparse, base64, collections, gzip, hashlib, json, mimetypes, os, re, sys, threading, time, uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs, unquote
@@ -21,7 +21,7 @@ from urllib.parse import urlparse, parse_qs, unquote
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from modules import db, security, agents, providers, memory, skills, mcp_client
 from modules import terminal as terminal_mod, files as files_mod, connectors, runtime, android
-from modules import permissions, hooks, checkpoints, project, extras, training, auth, intelligence, powertools, prefs, catalog
+from modules import permissions, hooks, checkpoints, project, extras, training, auth, intelligence, powertools, prefs, catalog, codesearch, doctor, i18n, global_api, sable_next
 from modules.chat import chat as chat_fn
 from modules.pipeline import run_pipeline
 
@@ -33,14 +33,23 @@ FRONTEND = Path(os.environ.get("SABLE_FRONTEND_DIR", BASE.parent / "frontend"))
 _RATE={}; _RATE_LOCK=threading.Lock()
 RATE_LIMIT=int(os.environ.get("SABLE_RATE_LIMIT","300"))       # req/min per user+ip
 RATE_SENSITIVE=int(os.environ.get("SABLE_RATE_SENSITIVE","60")) # sensitive POST/min
+MAX_BODY_BYTES=int(os.environ.get("SABLE_MAX_BODY_BYTES", str(16*1024*1024)))
+CORS_ORIGINS=[o.strip() for o in os.environ.get("SABLE_CORS_ORIGINS","*").split(",") if o.strip()]
 def rate_ok(user, ip, sensitive):
+    """Sliding-window limiter with bounded memory: deques per key, stale
+    keys pruned, hard cap on tracked keys (no unbounded growth)."""
     now=time.time(); key=(user,ip,"s" if sensitive else "g")
     limit=RATE_SENSITIVE if sensitive else RATE_LIMIT
     with _RATE_LOCK:
-        hits=[t for t in _RATE.get(key,[]) if now-t<60]
+        if len(_RATE)>10000:
+            for k in [k for k,v in _RATE.items() if not v or now-v[-1]>=60]:
+                _RATE.pop(k,None)
+        hits=_RATE.setdefault(key, collections.deque())
+        while hits and now-hits[0]>=60:
+            hits.popleft()
         if len(hits)>=limit:
-            _RATE[key]=hits; return False
-        hits.append(now); _RATE[key]=hits; return True
+            return False
+        hits.append(now); return True
 
 def user_workspace(user):
     """Per-user isolated project workspace."""
@@ -53,8 +62,31 @@ def init():
     WORKSPACE.mkdir(parents=True, exist_ok=True)
     security.init_secret(DATA_DIR)
     db.init(DATA_DIR)
-    runtime.init(WORKSPACE, lambda user, payload: chat_fn(user, WORKSPACE, payload))
-    connectors.init(lambda user, payload: chat_fn(user, WORKSPACE, payload))
+    def _user_chat(user, payload):
+        return chat_fn(user, user_workspace(security.sanitize_user(user)), payload)
+    runtime.init(WORKSPACE, _user_chat)
+    connectors.init(_user_chat)
+
+
+_STATIC_CACHE = {}
+_STATIC_LOCK = threading.Lock()
+def _static_cached(target):
+    """Safe static cache keyed by (path, mtime, size): changed files are
+    re-read immediately; total cached bytes bounded (~16MB)."""
+    st = target.stat()
+    key = (str(target), st.st_mtime_ns, st.st_size)
+    with _STATIC_LOCK:
+        hit = _STATIC_CACHE.get(key)
+        if hit:
+            return hit
+    data = target.read_bytes()
+    etag = '"' + hashlib.sha256(data).hexdigest()[:20] + '"'
+    if len(data) <= 4 * 1024 * 1024:
+        with _STATIC_LOCK:
+            if sum(len(v[0]) for v in _STATIC_CACHE.values()) > 16 * 1024 * 1024:
+                _STATIC_CACHE.clear()
+            _STATIC_CACHE[key] = (data, etag)
+    return data, etag
 
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
@@ -83,12 +115,24 @@ class Handler(BaseHTTPRequestHandler):
         return {"Set-Cookie": f"sable_session={token}; Path=/; HttpOnly; SameSite=Lax; Max-Age={auth.SESSION_TTL}{secure}"}
 
     def _body(self):
-        length = int(self.headers.get("Content-Length") or 0)
+        try: length = int(self.headers.get("Content-Length") or 0)
+        except ValueError: length = -1
+        if length < 0: raise ValueError("invalid Content-Length")
+        if length > MAX_BODY_BYTES:
+            raise OverflowError(f"payload too large ({MAX_BODY_BYTES//(1024*1024)}MB max)")
         raw = self.rfile.read(length) if length else b""
         self._raw = raw
         if not raw: return {}
-        try: return json.loads(raw.decode())
-        except Exception: return {}
+        ctype = (self.headers.get("Content-Type") or "").lower()
+        if "multipart/form-data" in ctype:
+            return {}  # parsed from _raw by the upload route
+        try:
+            parsed = json.loads(raw.decode())
+        except Exception:
+            raise ValueError("invalid JSON body")
+        if not isinstance(parsed, dict):
+            raise ValueError("JSON body must be an object")
+        return parsed
 
     def _send(self, status, payload, content_type="application/json; charset=utf-8", headers=None):
         data = payload if isinstance(payload, bytes) else json.dumps(payload, ensure_ascii=False).encode()
@@ -103,12 +147,19 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(data)))
-        self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Sable-User, X-Device-Id, Authorization")
+        origin = self.headers.get("Origin") or ""
+        if "*" in CORS_ORIGINS:
+            self.send_header("Access-Control-Allow-Origin", "*")
+        elif origin in CORS_ORIGINS:
+            self.send_header("Access-Control-Allow-Origin", origin)
+            self.send_header("Vary", "Origin")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Sable-User, X-Device-Id, Authorization, Accept-Language, X-Sable-Locale, X-Sable-Timezone")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("X-Frame-Options", "DENY")
         self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Permissions-Policy", "camera=(), microphone=(self), geolocation=()")
+        self.send_header("X-Request-Id", getattr(self, "_rid", ""))
         self.send_header("Cache-Control", "no-store")
         for k, v in headers.items(): self.send_header(k, v)
         self.end_headers()
@@ -125,20 +176,33 @@ class Handler(BaseHTTPRequestHandler):
     def do_PUT(self): self._route("PUT")
     def do_DELETE(self): self._route("DELETE")
 
+    @property
+    def locale(self):
+        return i18n.normalize_locale(
+            self.headers.get("X-Sable-Locale")
+            or i18n.parse_accept_language(self.headers.get("Accept-Language")))
+
     def _route(self, method):
         self._t0 = time.perf_counter()
+        self._rid = uuid.uuid4().hex[:16]
         parsed = urlparse(self.path)
         path, qs = unquote(parsed.path), {k: v[0] for k, v in parse_qs(parsed.query).items()}
-        body = self._body() if method in ("POST", "PUT") else {}
         user = self.user
         try:
+            body = self._body() if method in ("POST", "PUT") else {}
+            if path.startswith("/v1/") or path == "/v1":
+                return self._openai(method, path, body, user)
             if not path.startswith("/api/"):
                 return self._static(path)
             sensitive = method in ("POST", "PUT", "DELETE")
             if not rate_ok(user, self.client_address[0], sensitive):
-                db.audit(user, "security.rate_limited", f"{method} {path}")
-                return self._err(429, "rate_limited", "Too many requests — slow down and retry in a minute.")
+                db.audit(user, "security.rate_limited", f"{method} {path} rid={self._rid}")
+                return self._send(429, {"ok": False, "error_code": "rate_limited",
+                                        "error": i18n.t("rate_limited", self.locale)},
+                                  headers={"Retry-After": "60"})
             return self._api(method, path, qs, body, user)
+        except OverflowError as e:
+            return self._err(413, "payload_too_large", str(e))
         except PermissionError as e:
             return self._err(403, "forbidden", str(e))
         except FileNotFoundError as e:
@@ -162,8 +226,7 @@ class Handler(BaseHTTPRequestHandler):
                 target = FRONTEND / "index.html"  # SPA fallback
             else:
                 return self._err(404, "not_found", f"frontend file not found: {rel} (frontend dir: {FRONTEND})")
-        data = target.read_bytes()
-        etag = '"' + hashlib.sha256(data).hexdigest()[:20] + '"'
+        data, etag = _static_cached(target)
         if self.headers.get("If-None-Match") == etag:
             return self._send(304, b"", headers={"ETag": etag, "Cache-Control": "no-cache"})
         self._send(200, data, mimetypes.guess_type(target.name)[0] or "application/octet-stream",
@@ -180,17 +243,48 @@ class Handler(BaseHTTPRequestHandler):
             return self._err(401, "login_required", "Sign in with your email to continue.")
         if user.startswith("g_") and method in ("POST", "PUT", "DELETE"):
             _guest_blocked = ("terminal", "providers", "connectors", "hooks", "permissions",
-                              "android", "training", "prefs")
+                              "android", "training", "prefs", "sable-next")
             if rest and (rest[0] in _guest_blocked or rest[:2] in
-                         (["files", "write"], ["files", "upload"], ["git", "commit"],
+                         (["files", "write"], ["files", "upload"], ["files", "edit"], ["git", "commit"],
                           ["git", "init"], ["checkpoints", "rollback"], ["checkpoints", "restore"],
                           ["mcp", "servers"], ["runtime", "schedules"])):
                 return self._err(403, "guest_limited",
                                  "وضع الضيف محدود: هذا الإجراء يحتاج حساباً بالإيميل. المحادثة والمهارات والأدوات المحلية متاحة لك.")
         if rest == ["health"] and method == "GET":
             return self._send(200, {"ok": True, "service": "sable-code-full", "edition": "browser, new UI",
-                                    "python": sys.version.split()[0], "framework": "stdlib http.server (FastAPI unavailable)",
-                                    "frontend_dir": str(FRONTEND), "frontend_present": FRONTEND.exists()})
+                                    "version": "2.0.0", "python": sys.version.split()[0],
+                                    "framework": "stdlib http.server (FastAPI unavailable)",
+                                    "frontend_present": FRONTEND.exists(),
+                                    "standards": {"openai_compatible": "/v1/chat/completions, /v1/models",
+                                                  "mcp": "POST /api/mcp/rpc (JSON-RPC 2.0)"},
+                                    "locales": i18n.SUPPORTED, "default_locale": i18n.DEFAULT_LOCALE,
+                                    "default_timezone": i18n.DEFAULT_TZ, "storage_timezone": "UTC",
+                                    "db": db.health()})
+        if rest == ["i18n"] and method == "GET":
+            loc = qs.get("locale") or self.locale
+            tz = qs.get("timezone") or self.headers.get("X-Sable-Timezone")
+            return self._send(200, i18n.locale_info(loc, tz))
+        if rest == ["time"] and method == "GET":
+            return self._send(200, i18n.now_in(qs.get("timezone")
+                                               or self.headers.get("X-Sable-Timezone")))
+        if rest == ["mcp", "rpc"] and method == "POST":
+            resp = global_api.mcp_rpc(user, user_workspace(user), body, chat_fn)
+            if resp is None:
+                return self._send(202, b"")
+            return self._send(200, resp)
+        if rest == ["doctor"] and method == "GET":
+            return self._send(200, doctor.run(user, user_workspace(user), FRONTEND))
+        if rest == ["usage"] and method == "GET":
+            return self._send(200, doctor.usage(user))
+        if rest == ["code", "grep"] and method == "POST":
+            return self._send(200, codesearch.grep(
+                user_workspace(user), body.get("pattern", ""), body.get("path", "."),
+                body.get("include", ""), bool(body.get("case_sensitive")),
+                int(body.get("context") or 0), int(body.get("limit") or 100)))
+        if rest == ["code", "glob"] and method == "POST":
+            return self._send(200, codesearch.glob(
+                user_workspace(user), body.get("pattern", ""),
+                int(body.get("limit") or 200)))
         if rest == ["catalog"] and method == "GET":
             return self._send(200, catalog.search(user, qs))
         if rest == ["catalog", "select"] and method == "POST":
@@ -213,6 +307,18 @@ class Handler(BaseHTTPRequestHandler):
             return self._sse(user, body)
         if rest == ["pipeline"] and method == "POST":
             return self._send(200, run_pipeline(user, user_workspace(user), body))
+        if rest == ["sable-next", "tools"] and method == "GET":
+            return self._send(200, sable_next.status())
+        if rest == ["sable-next", "run"] and method == "POST":
+            if not body.get("approved"):
+                return self._err(403, "approval_required",
+                                 "Running a sable-next tool needs your visible approval (approved=true).")
+            try:
+                return self._send(200, sable_next.run(user, user_workspace(user), body))
+            except PermissionError as e:
+                return self._err(403, "approval_required", str(e))
+            except (ValueError, RuntimeError) as e:
+                return self._err(400, "sable_next_error", str(e))
         if rest == ["agents"]:
             if method == "GET": return self._send(200, {"agents": agents.list_agents(user),
                 "collaboration": agents.collaboration_plan([a["id"] for a in agents.BUILTIN[:3]])})
@@ -280,8 +386,13 @@ class Handler(BaseHTTPRequestHandler):
             if rest == ["memory", "consolidate"] and method == "POST":
                 return self._send(200, memory.consolidate(user))
             if rest == ["memory"] and method == "GET":
-                return self._send(200, {"items": memory.list_memory(user, qs.get("q", ""), qs.get("layer", "")),
-                                        "layers": memory.layer_counts(user)})
+                limit = int(qs["limit"]) if qs.get("limit", "").isdigit() else 200
+                offset = int(qs["offset"]) if qs.get("offset", "").isdigit() else 0
+                return self._send(200, {"items": memory.list_memory(
+                                            user, qs.get("q", ""), qs.get("layer", ""),
+                                            limit=limit, offset=offset),
+                                        "layers": memory.layer_counts(user),
+                                        "limit": limit, "offset": offset})
             if rest == ["memory"] and method == "POST": return self._send(201, memory.create(user, body))
             if len(rest) == 2 and method == "PUT":
                 item = memory.update(user, int(rest[1]), body)
@@ -363,6 +474,23 @@ class Handler(BaseHTTPRequestHandler):
                                        {"tool": "Write", "path": body.get("path", "")})
                 return self._send(200, {**result, "permission": verdict,
                                         "hooks": pre["results"] + post["results"]})
+            if rest == ["files", "edit"] and method == "POST":
+                verdict = permissions.evaluate(user, "Write", body.get("path", ""), mode_override=body.get("mode"))
+                if verdict["decision"] == "deny":
+                    return self._err(403, "permission_denied", f"Edit denied ({verdict['reason']}).")
+                if verdict["decision"] == "ask" and not body.get("approved"):
+                    return self._err(403, "approval_required", "Editing a file needs your visible approval (approved=true).")
+                pre = hooks.run_hooks(user, user_workspace(user), "PreToolUse",
+                                      {"tool": "Write", "path": body.get("path", "")})
+                if pre["blocked"]:
+                    return self._err(403, "hook_blocked", f"Blocked by PreToolUse hook: {pre['reason']}")
+                result = files_mod.edit(user, user_workspace(user), body.get("path", ""),
+                                        body.get("old_text", ""), body.get("new_text", ""),
+                                        bool(body.get("replace_all")))
+                post = hooks.run_hooks(user, user_workspace(user), "PostToolUse",
+                                       {"tool": "Write", "path": body.get("path", "")})
+                return self._send(200, {**result, "permission": verdict,
+                                        "hooks": pre["results"] + post["results"]})
             if rest == ["files", "diff"] and method == "POST":
                 return self._send(200, checkpoints.diff(user_workspace(user), body.get("path", ""), body.get("content", "")))
             if rest == ["files", "upload"] and method == "POST":
@@ -414,6 +542,41 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, {"approvals": db.query("SELECT * FROM approvals WHERE user_id=? ORDER BY id DESC LIMIT 100", (user,)),
                                         "audit": db.query("SELECT * FROM audit_log WHERE user_id=? ORDER BY id DESC LIMIT 100", (user,))})
         return self._err(404, "not_found", f"no route {method} {path}")
+
+
+    def _openai(self, method, path, body, user):
+        """OpenAI-compatible surface: /v1/models, /v1/chat/completions."""
+        if os.environ.get("SABLE_REQUIRE_AUTH") == "1" and not auth.authenticate(self.session_token):
+            status, payload = global_api.openai_error(
+                401, i18n.t("login_required", self.locale), code="login_required",
+                err_type="authentication_error")
+            return self._send(status, payload)
+        if not rate_ok(user, self.client_address[0], method == "POST"):
+            status, payload = global_api.openai_error(
+                429, i18n.t("rate_limited", self.locale), code="rate_limited",
+                err_type="rate_limit_error")
+            return self._send(status, payload, headers={"Retry-After": "60"})
+        if user.startswith("g_") and method == "POST":
+            body = {**body, "approved": False}  # guests never approve via /v1
+        if path == "/v1/models" and method == "GET":
+            return self._send(200, global_api.list_models(user))
+        if path.startswith("/v1/models/") and method == "GET":
+            model = global_api.get_model(user, unquote(path[len("/v1/models/"):]))
+            if not model:
+                status, payload = global_api.openai_error(404, "model not found", code="model_not_found")
+                return self._send(status, payload)
+            return self._send(200, model)
+        if path == "/v1/chat/completions" and method == "POST":
+            body = {**body, "locale": body.get("locale") or self.locale,
+                    "timezone": body.get("timezone") or self.headers.get("X-Sable-Timezone")}
+            status, payload, is_sse = global_api.chat_completions(
+                user, user_workspace(user), body, chat_fn)
+            if is_sse:
+                return self._send(status, payload, "text/event-stream; charset=utf-8",
+                                  {"Cache-Control": "no-cache"})
+            return self._send(status, payload)
+        status, payload = global_api.openai_error(404, f"no route {method} {path}", code="not_found")
+        return self._send(status, payload)
 
     def _auth(self, method, rest, body):
         ip = self.client_address[0]

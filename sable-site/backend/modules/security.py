@@ -15,6 +15,7 @@ def init_secret(data_dir: Path):
     env = os.environ.get("SABLE_SECRET")
     if env:
         _SECRET = hashlib.sha256(env.encode()).digest(); return
+    data_dir.mkdir(parents=True, exist_ok=True)
     p = data_dir / ".sable_secret"
     if p.exists():
         _SECRET = bytes.fromhex(p.read_text().strip())
@@ -50,8 +51,17 @@ def decrypt(token: str) -> str:
     except Exception:
         return ""
 
-_SECRET_PATTERNS = [re.compile(r"(sk-[A-Za-z0-9_\-]{8,})"), re.compile(r"(?i)(api[_-]?key|token|secret|password)\s*[:=]\s*\S+"),
-                    re.compile(r"\b\d{6,}:[A-Za-z0-9_\-]{20,}\b")]  # telegram-style bot token
+_SECRET_PATTERNS = [
+    re.compile(r"(sk-[A-Za-z0-9_\-]{8,})"),
+    re.compile(r"(?i)(api[_-]?key|access[_-]?key|token|secret|password|passwd)\s*[:=]\s*\S+"),
+    re.compile(r"\b\d{6,}:[A-Za-z0-9_\-]{20,}\b"),          # telegram-style bot token
+    re.compile(r"(?i)\bBearer\s+[A-Za-z0-9_\-\.]{12,}"),    # Authorization header
+    re.compile(r"\bgh[pousr]_[A-Za-z0-9]{20,}\b"),           # GitHub tokens
+    re.compile(r"\bAKIA[0-9A-Z]{16}\b"),                     # AWS access key id
+    re.compile(r"\bxox[baprs]-[A-Za-z0-9\-]{10,}\b"),       # Slack tokens
+    re.compile(r"\beyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{5,}\b"),  # JWT
+    re.compile(r"(?i)(authorization|cookie)\s*[:=]\s*\S+"),
+]
 
 def redact(text) -> str:
     s = str(text)
@@ -60,7 +70,9 @@ def redact(text) -> str:
     return s[:2000]
 
 def sanitize_user(value) -> str:
-    u = re.sub(r"[^A-Za-z0-9_\-.]", "_", str(value or "default"))[:64]
+    # Dots are stripped entirely: ".." as a user id must never become a
+    # parent-directory workspace (user isolation / path traversal).
+    u = re.sub(r"[^A-Za-z0-9_\-]", "_", str(value or "default"))[:64].strip("_-")
     return u or "default"
 
 class PathEscape(Exception): pass

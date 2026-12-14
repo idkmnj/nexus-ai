@@ -144,6 +144,75 @@ CATALOG = [
         "version": "inspected",
         "enabled": False,
     },
+    {
+        "name": "ast-grep-structural",
+        "description": "Structural code search by syntax tree (ast-grep) via the sable-next router, read-only.",
+        "instructions": (
+            "Search code by AST pattern, not regex, through POST /api/sable-next/run "
+            "{tool: ast-grep, pattern, lang, path, approved: true}. Read-only: no rewrite. "
+            "Syntax only, no type/taint analysis; never claim security proof from it."
+        ),
+        "tools": ["sable_next_ast_grep"],
+        "roles": ["executor", "programmer", "code_reviewer", "security_auditor", "qa_tester"],
+        "keywords": ["ast-grep", "ast", "structural", "pattern", "search", "code", "review",
+                     "بحث", "بنية", "كود", "مراجعة", "نمط"],
+        "source": "https://github.com/ast-grep/ast-grep",
+        "license": "MIT",
+        "version": "0.51.4",
+        "enabled": False,
+    },
+    {
+        "name": "repomix-context",
+        "description": "Pack a workspace subset into one AI-friendly context file with secret scan (Repomix).",
+        "instructions": (
+            "Pack the smallest workspace subset through POST /api/sable-next/run "
+            "{tool: repomix, path, approved: true}. Secret scan stays on, secret files are "
+            "ignored, output is redacted and token-capped; check before sending anywhere external."
+        ),
+        "tools": ["sable_next_repomix"],
+        "roles": ["planner", "researcher", "executor", "programmer", "code_reviewer",
+                  "memory_skills", "coordinator"],
+        "keywords": ["repomix", "pack", "context", "repo", "repository", "summary",
+                     "حزم", "سياق", "مستودع", "ملخص", "مشروع"],
+        "source": "https://github.com/yamadashy/repomix",
+        "license": "MIT",
+        "version": "1.19.0",
+        "enabled": False,
+    },
+    {
+        "name": "openspec-planning",
+        "description": "Spec-driven planning with OpenSpec: list/validate change specs before coding.",
+        "instructions": (
+            "List or validate OpenSpec changes through POST /api/sable-next/run "
+            "{tool: openspec, operation: list|validate, path, approved: true} with telemetry off. "
+            "Write proposal/specs/tasks before code; archive only after verification."
+        ),
+        "tools": ["sable_next_openspec"],
+        "roles": ["planner", "coordinator"],
+        "keywords": ["openspec", "spec", "specs", "proposal", "plan", "planning", "tasks",
+                     "مواصفات", "خطة", "تخطيط", "مهام", "مقترح"],
+        "source": "https://github.com/Fission-AI/OpenSpec",
+        "license": "MIT",
+        "version": "2.4.1",
+        "enabled": False,
+    },
+    {
+        "name": "schemathesis-api-testing",
+        "description": "Property-based API testing from an OpenAPI schema (Schemathesis), loopback only.",
+        "instructions": (
+            "Test an API from its OpenAPI file through POST /api/sable-next/run "
+            "{tool: schemathesis, path, base_url, approved: true}. Loopback base URLs only, "
+            "max 20 examples, disposable test data; report failures verbatim."
+        ),
+        "tools": ["sable_next_schemathesis"],
+        "roles": ["programmer", "security_auditor", "qa_tester"],
+        "keywords": ["schemathesis", "openapi", "api", "test", "qa", "fuzz", "property",
+                     "اختبار", "واجهة برمجية", "مخطط"],
+        "source": "https://github.com/schemathesis/schemathesis",
+        "license": "MIT",
+        "version": "4.36.0",
+        "enabled": False,
+    },
 ]
 
 BY_NAME = {item["name"]: item for item in CATALOG}

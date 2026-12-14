@@ -81,3 +81,21 @@ pending command (30-min expiry); results appear in `GET /api/android/status`.
 - Bot tokens (backend-only) for connector sending; without them, `no_token`.
 - An MCP server command to discover/call tools.
 - A separate Android companion for on-device execution (Shizuku out of scope).
+
+## Worldwide / عالمياً (see docs/GLOBAL.md)
+- **OpenAI-compatible**: `GET /v1/models`, `POST /v1/chat/completions`
+  (`stream=true` SSE, OpenAI error envelope). Model `sable` = routed agent,
+  `sable-team` = 9-agent pipeline. Any OpenAI SDK can point at Sable.
+- **MCP server**: `POST /api/mcp/rpc` JSON-RPC 2.0 (`initialize`,
+  `tools/list`, `tools/call`, prompts/resources); sensitive tools need
+  `approved=true`, blocked skills locked, guests limited. MCP client kept.
+- **Languages/timezones**: ar-IQ/ar/en first-class, any BCP-47 stored per
+  user (`language`+`timezone` prefs, `Accept-Language`/`X-Sable-Locale`/
+  `X-Sable-Timezone` headers); `GET /api/i18n`, `GET /api/time`. Storage
+  UTC ISO-8601, display via IANA zones.
+- **Deployment**: env-only (`.env.example`), no planted keys ever;
+  `SABLE_REQUIRE_AUTH=1` + `SABLE_CORS_ORIGINS` allowlist + TLS proxy.
+- **Performance/protection**: thread-local SQLite + indexes + bounded
+  listing, dead-engine circuit breaker, body cap 413, SSRF-guarded web
+  fetch, bounded rate limiter/static cache, context compression,
+  self-check before delivery, clearer audit (request ids on denials).

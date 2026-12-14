@@ -1,1 +1,18 @@
-{"_comment":"SABLE AGENT V2 example config. NO API keys here ever: each user enters their own key at runtime (encrypted local file, mode 600, or session-only). Copy values into environment variables if needed.","data_dir_env":"SABLE_DATA_DIR","frontend_dir":"../frontend","host":"127.0.0.1","mcp_timeout_seconds":10,"port":8765,"provider_timeout_seconds":30,"terminal_timeout_seconds":10,"workspace_env":"SABLE_WORKSPACE"}
+{
+ "_comment": "SABLE AGENT V2 example config. NO API keys here ever: each user enters their own key at runtime (encrypted local file, mode 600, or session-only). Copy values into environment variables if needed.",
+ "data_dir_env": "SABLE_DATA_DIR",
+ "frontend_dir": "../frontend",
+ "host": "127.0.0.1",
+ "mcp_timeout_seconds": 10,
+ "port": 8765,
+ "provider_timeout_seconds": 30,
+ "terminal_timeout_seconds": 10,
+ "workspace_env": "SABLE_WORKSPACE",
+ "default_locale_env": "SABLE_DEFAULT_LOCALE (default ar-IQ)",
+ "default_timezone_env": "SABLE_DEFAULT_TZ (default Asia/Baghdad; storage UTC)",
+ "cors_origins_env": "SABLE_CORS_ORIGINS (comma allowlist; * for local dev)",
+ "require_auth_env": "SABLE_REQUIRE_AUTH=1 for worldwide deployment",
+ "openai_compatible": "/v1/models, /v1/chat/completions (stream SSE supported)",
+ "mcp_server": "POST /api/mcp/rpc (JSON-RPC 2.0, tools/list + tools/call)",
+ "docs": "docs/GLOBAL.md (EN/AR)"
+}

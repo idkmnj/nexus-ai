@@ -6,7 +6,7 @@ Classification: explicit blocked/status fields in data win; dangerous-name skill
 are blocked_locked forever; registry entries are clean_indexed (scripts_auto_run
 false in data); bridge names are indexed_only (name/keywords only, body not in index).
 Activation of external skills needs explicit user approval; max 3 active per task."""
-import glob, json, os, re
+import glob, json, os, re, time
 from pathlib import Path
 from . import db
 from .curated import CATALOG as CURATED_CATALOG, BY_NAME as CURATED_BY_NAME
@@ -17,7 +17,22 @@ BRIDGE_DIR = Path(os.environ.get("SABLE_SKILLS_BRIDGE_DIR",
                   Path.home() / "workspace/sable-code/bridge/sable_skills_index"))
 _BLOCKED_WORDS = ("malware", "exploit", "spyware", "keylogger", "credential-theft", "credential_theft",
                   "ransomware", "backdoor", "rootkit", "phishing-kit", "botnet")
-_cache = {"external": None, "meta": None}
+_cache = {"external": None, "meta": None, "stamp": None}
+_seeded_users = set()  # curated seed check once per user per process
+
+def _external_stamp():
+    """Cheap mtime stamp so a changed index is picked up without restart
+    (safe cache: never serve a stale skill list forever)."""
+    try:
+        reg = REGISTRY_PATH.stat().st_mtime if REGISTRY_PATH.exists() else 0
+    except OSError:
+        reg = 0
+    shards = sorted(glob.glob(str(BRIDGE_DIR / "shard-*.json")))
+    newest = 0
+    for sh in shards:
+        try: newest = max(newest, Path(sh).stat().st_mtime)
+        except OSError: pass
+    return (reg, len(shards), newest)
 
 def _classify(entry):
     raw = str(entry.get("status") or entry.get("scan_status") or entry.get("verdict") or "").lower()
@@ -31,7 +46,8 @@ def _classify(entry):
     return None
 
 def load_external(force=False):
-    if _cache["external"] is not None and not force:
+    stamp = _external_stamp()
+    if _cache["external"] is not None and not force and _cache.get("stamp") == stamp:
         return _cache["external"], _cache["meta"]
     external, meta = [], {"registry_path": str(REGISTRY_PATH), "bridge_dir": str(BRIDGE_DIR),
                           "registry_found": REGISTRY_PATH.exists(), "bridge_shards": 0,
@@ -70,7 +86,11 @@ def load_external(force=False):
                          "keywords": keywords_by_name[name][:20], "enabled": False})
     meta["external_total"] = len(external)
     meta["blocked_total"] = sum(1 for e in external if e["blocked"])
-    _cache.update(external=external, meta=meta)
+    for e in external:  # precompute search haystack once, not per request
+        e["_hay"] = (str(e.get("name", "")) + " " + str(e.get("description", "")) + " "
+                     + " ".join(str(k) for k in e.get("keywords", []))).lower()
+        e["_name_parts"] = set(re.split(r"[-_\s]+", str(e.get("name", "")).lower()))
+    _cache.update(external=external, meta=meta, stamp=stamp)
     return external, meta
 
 def _row(r):
@@ -117,6 +137,8 @@ def set_config(user, body):
 
 def _seed_curated(user):
     """Seed inspected local skills once per user; never re-enable a disabled skill."""
+    if (db._generation, user) in _seeded_users:
+        return
     existing = {r["name"] for r in db.query("SELECT name FROM skills WHERE user_id=?", (user,))}
     for item in CURATED_CATALOG:
         if item["name"] in existing:
@@ -129,6 +151,9 @@ def _seed_curated(user):
              f"curated:{item['source']}", db.now(), db.now()),
         )
         db.audit(user, "skill.curated.seed", item["name"])
+    if len(_seeded_users) > 10000:
+        _seeded_users.clear()
+    _seeded_users.add((db._generation, user))
 
 def list_skills(user):
     _seed_curated(user)
@@ -140,7 +165,7 @@ def list_skills(user):
         "SELECT * FROM external_skill_activations WHERE user_id=?", (user,))}
     ext_out = []
     for e in external:
-        item = dict(e)
+        item = {k: v for k, v in e.items() if not k.startswith("_")}
         act = activations.get(e["name"])
         item["enabled"] = bool(act and act["enabled"] and act["approved"]) and not e["blocked"]
         item["approved"] = bool(act and act["approved"]); item["config"]=cfgs.get(e["name"],{})
@@ -151,15 +176,17 @@ def list_skills(user):
 def create(user, body, source="created"):
     if isinstance(body.get("import"), dict): body, source = body["import"], "imported"
     if isinstance(body.get("skill"), dict): body = body["skill"]
-    name = str(body.get("name") or "").strip()
+    name = str(body.get("name") or "").strip()[:120]
     if not name: raise ValueError("skill name required")
     if any(w in name.lower() for w in _BLOCKED_WORDS):
+        db.audit(user, "skill.create.blocked_attempt", name)
         raise ValueError("blocked skill name: locked permanently")
     tools = body.get("tools") or []
     if not isinstance(tools, list): raise ValueError("tools must be a list")
     db.execute("INSERT INTO skills(user_id,name,description,instructions,tools,enabled,source,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?) "
                "ON CONFLICT(user_id,name) DO UPDATE SET description=excluded.description,instructions=excluded.instructions,tools=excluded.tools,enabled=excluded.enabled,source=excluded.source,updated_at=excluded.updated_at",
-               (user, name, str(body.get("description", "")), str(body.get("instructions", "")),
+               (user, name, str(body.get("description", ""))[:2000],
+                str(body.get("instructions", ""))[:20000],
                 json.dumps(tools), 1 if body.get("enabled", True) else 0, source, db.now(), db.now()))
     db.audit(user, "skill." + source, name)
     return _row(db.query_one("SELECT * FROM skills WHERE user_id=? AND name=?", (user, name)))
@@ -167,9 +194,16 @@ def create(user, body, source="created"):
 def update(user, sid, body):
     cur = db.query_one("SELECT * FROM skills WHERE id=? AND user_id=?", (sid, user))
     if not cur: return None
+    new_name = str(body.get("name", cur["name"]))[:120]
+    if any(w in new_name.lower() for w in _BLOCKED_WORDS):
+        db.audit(user, "skill.update.blocked_attempt", new_name)
+        raise PermissionError("blocked skill name: locked permanently")
+    if new_name != cur["name"] and db.query_one(
+            "SELECT id FROM skills WHERE user_id=? AND name=? AND id!=?", (user, new_name, sid)):
+        raise ValueError(f"skill name already exists: {new_name}")
     db.execute("UPDATE skills SET name=?,description=?,instructions=?,tools=?,enabled=?,updated_at=? WHERE id=? AND user_id=?",
-               (str(body.get("name", cur["name"])), str(body.get("description", cur["description"])),
-                str(body.get("instructions", cur["instructions"])),
+               (new_name, str(body.get("description", cur["description"]))[:2000],
+                str(body.get("instructions", cur["instructions"]))[:20000],
                 json.dumps(body["tools"]) if isinstance(body.get("tools"), list) else cur["tools"],
                 1 if body.get("enabled", bool(cur["enabled"])) else 0, db.now(), sid, user))
     return _row(db.query_one("SELECT * FROM skills WHERE id=? AND user_id=?", (sid, user)))
@@ -234,9 +268,9 @@ def _request_words(text):
 
 def _score_skill(skill, words, expanded):
     name = str(skill.get("name", "")).lower()
-    name_parts = set(re.split(r"[-_\s]+", name))
+    name_parts = skill.get("_name_parts") or set(re.split(r"[-_\s]+", name))
     keywords = {str(k).lower() for k in skill.get("keywords", [])}
-    hay = (name + " " + str(skill.get("description", "")) + " "
+    hay = skill.get("_hay") or (name + " " + str(skill.get("description", "")) + " "
            + str(skill.get("instructions", "")) + " " + " ".join(keywords)).lower()
     score, reasons = 0, []
     for w in expanded:
@@ -250,6 +284,17 @@ def _score_skill(skill, words, expanded):
         score += 2
     return score, reasons[:4]
 
+
+def _attach_haystacks(skills_list):
+    """Re-attach precomputed external haystacks for scoring (not serialized:
+    find/select return explicit fields only)."""
+    external, _ = load_external()
+    by_name = {e["name"]: e for e in external}
+    for s in skills_list:
+        e = by_name.get(s.get("name"))
+        if e and s.get("external"):
+            s["_hay"], s["_name_parts"] = e.get("_hay"), e.get("_name_parts")
+
 def find_skills(user, body):
     """find-skills: search every linked clean skill, rank for the request, and
     apply at most 3. Local enabled skills apply immediately; external skills
@@ -261,6 +306,7 @@ def find_skills(user, body):
     approved = bool(body.get("approved"))
     words, expanded = _request_words(request)
     data = list_skills(user)
+    _attach_haystacks(data["skills"])
     scored = []
     for s in data["skills"]:
         if s.get("blocked"): continue
@@ -316,6 +362,7 @@ def select_for_task(user, task, limit=3):
     the task, ranked by find-skills scoring. Blocked never."""
     words, expanded = _request_words(task)
     data = list_skills(user)
+    _attach_haystacks(data["skills"])
     scored = []
     for s in data["skills"]:
         if s.get("blocked") or not s.get("enabled"): continue

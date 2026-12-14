@@ -72,3 +72,10 @@ CREATE TABLE IF NOT EXISTS auth_attempts(
  id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT NOT NULL, ip TEXT NOT NULL DEFAULT '',
  ok INTEGER NOT NULL DEFAULT 0, at REAL NOT NULL);
 CREATE INDEX IF NOT EXISTS idx_auth_attempts ON auth_attempts(email,ip,at);
+
+-- Performance indexes (also created by modules/db.py init for old DBs)
+-- idx_memory_user_layer created by db.init after layer migration
+-- idx_memory_user_imp created by db.init after importance migration
+CREATE INDEX IF NOT EXISTS idx_audit_user ON audit_log(user_id,id DESC);
+CREATE INDEX IF NOT EXISTS idx_providers_user ON providers(user_id,type);
+CREATE INDEX IF NOT EXISTS idx_tasks_user ON runtime_tasks(user_id,id DESC);
