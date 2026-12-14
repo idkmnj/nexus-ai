@@ -1,0 +1,432 @@
+{"text": "خطط لي مشروع المتجر الإلكتروني خطوة بخطوة", "label": "planner", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "خطط لي مشروع قاعدة البيانات خطوة بخطوة", "label": "planner", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "ضع خطة عمل لتنفيذ حاسبة الرواتب", "label": "planner", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "ضع خطة عمل لتنفيذ the shop app", "label": "planner", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "قسّم مهمة تطبيق الملاحظات إلى مراحل", "label": "planner", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "قسّم مهمة a calculator إلى مراحل", "label": "planner", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "ما الخطوات اللازمة لبناء لعبة بسيطة؟", "label": "planner", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "ما الخطوات اللازمة لبناء the notes tool؟", "label": "planner", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "رتب أولويات العمل على الموقع الشخصي", "label": "planner", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "رتب أولويات العمل على a small game", "label": "planner", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "plan the steps to build قاعدة البيانات", "label": "planner", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "plan the steps to build the website", "label": "planner", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "break down the task of the shop app into stages", "label": "planner", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "break down the task of the database into stages", "label": "planner", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "make a roadmap for a calculator", "label": "planner", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "make a roadmap for المتجر الإلكتروني", "label": "planner", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "what is the order of work for the notes tool?", "label": "planner", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "what is the order of work for حاسبة الرواتب?", "label": "planner", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "organize a plan for a small game", "label": "planner", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "organize a plan for تطبيق الملاحظات", "label": "planner", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "أحتاج خطة مفصلة قبل تنفيذ the website", "label": "planner", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "أحتاج خطة مفصلة قبل تنفيذ لعبة بسيطة", "label": "planner", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "نظّم مراحل مشروع the database من البداية للنهاية", "label": "planner", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "نظّم مراحل مشروع الموقع الشخصي من البداية للنهاية", "label": "planner", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "ما ترتيب الخطوات الصحيح لإنجاز المتجر الإلكتروني؟", "label": "planner", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "ما ترتيب الخطوات الصحيح لإنجاز قاعدة البيانات؟", "label": "planner", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "ارسم لي مسار العمل الكامل لـحاسبة الرواتب", "label": "planner", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "ارسم لي مسار العمل الكامل لـthe shop app", "label": "planner", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "i need a detailed plan before starting تطبيق الملاحظات", "label": "planner", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "i need a detailed plan before starting a calculator", "label": "planner", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "outline the phases of لعبة بسيطة", "label": "planner", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "outline the phases of the notes tool", "label": "planner", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "اكتب كود بايثون لحساب المتجر الإلكتروني", "label": "python-developer", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "اكتب كود بايثون لحساب قاعدة البيانات", "label": "python-developer", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "اصلح خطأ في سكربت حاسبة الرواتب", "label": "python-developer", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "اصلح خطأ في سكربت the shop app", "label": "python-developer", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "برمج دالة تتعامل مع تطبيق الملاحظات", "label": "python-developer", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "برمج دالة تتعامل مع a calculator", "label": "python-developer", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "عندي bug في كود لعبة بسيطة ساعدني", "label": "python-developer", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "عندي bug في كود the notes tool ساعدني", "label": "python-developer", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "اكتب سكربت يعالج الموقع الشخصي", "label": "python-developer", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "اكتب سكربت يعالج a small game", "label": "python-developer", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "write python code for قاعدة البيانات", "label": "python-developer", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "write python code for the website", "label": "python-developer", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "fix this python error in the shop app", "label": "python-developer", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "fix this python error in the database", "label": "python-developer", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "implement a function that handles a calculator", "label": "python-developer", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "implement a function that handles المتجر الإلكتروني", "label": "python-developer", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "debug my script about the notes tool", "label": "python-developer", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "debug my script about حاسبة الرواتب", "label": "python-developer", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "code a small program for a small game", "label": "python-developer", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "code a small program for تطبيق الملاحظات", "label": "python-developer", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "ساعدني أكتب دالة بايثون تخدم the website", "label": "python-developer", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "ساعدني أكتب دالة بايثون تخدم لعبة بسيطة", "label": "python-developer", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "السكربت الخاص بـthe database يعطي خطأ، أصلحه", "label": "python-developer", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "السكربت الخاص بـالموقع الشخصي يعطي خطأ، أصلحه", "label": "python-developer", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "حوّل فكرة المتجر الإلكتروني إلى كود يعمل", "label": "python-developer", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "حوّل فكرة قاعدة البيانات إلى كود يعمل", "label": "python-developer", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "برمجة حاسبة الرواتب بلغة بايثون من الصفر", "label": "python-developer", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "برمجة the shop app بلغة بايثون من الصفر", "label": "python-developer", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "help me write a python function for تطبيق الملاحظات", "label": "python-developer", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "help me write a python function for a calculator", "label": "python-developer", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "turn the idea of لعبة بسيطة into working code", "label": "python-developer", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "turn the idea of the notes tool into working code", "label": "python-developer", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "ابحث في الإنترنت عن المتجر الإلكتروني", "label": "web-researcher", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "ابحث في الإنترنت عن قاعدة البيانات", "label": "web-researcher", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "ما أحدث الأخبار حول حاسبة الرواتب؟", "label": "web-researcher", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "ما أحدث الأخبار حول the shop app؟", "label": "web-researcher", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "اجمع معلومات ومصادر عن تطبيق الملاحظات", "label": "web-researcher", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "اجمع معلومات ومصادر عن a calculator", "label": "web-researcher", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "قارن بين خيارات لعبة بسيطة من الويب", "label": "web-researcher", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "قارن بين خيارات the notes tool من الويب", "label": "web-researcher", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "ابحث لي عن دراسات الموقع الشخصي", "label": "web-researcher", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "ابحث لي عن دراسات a small game", "label": "web-researcher", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "search the web for قاعدة البيانات", "label": "web-researcher", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "search the web for the website", "label": "web-researcher", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "find sources and references about the shop app", "label": "web-researcher", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "find sources and references about the database", "label": "web-researcher", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "what is the latest news on a calculator?", "label": "web-researcher", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "what is the latest news on المتجر الإلكتروني?", "label": "web-researcher", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "research the notes tool and summarize findings", "label": "web-researcher", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "research حاسبة الرواتب and summarize findings", "label": "web-researcher", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "look up information about a small game online", "label": "web-researcher", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "look up information about تطبيق الملاحظات online", "label": "web-researcher", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "دوّر بالويب على معلومات دقيقة عن the website", "label": "web-researcher", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "دوّر بالويب على معلومات دقيقة عن لعبة بسيطة", "label": "web-researcher", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "ما يقوله الباحثون عن the database؟ ابحث", "label": "web-researcher", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "ما يقوله الباحثون عن الموقع الشخصي؟ ابحث", "label": "web-researcher", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "اجمع روابط ومصادر موثقة حول المتجر الإلكتروني", "label": "web-researcher", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "اجمع روابط ومصادر موثقة حول قاعدة البيانات", "label": "web-researcher", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "تحقق من الأخبار المتداولة عن حاسبة الرواتب عبر الإنترنت", "label": "web-researcher", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "تحقق من الأخبار المتداولة عن the shop app عبر الإنترنت", "label": "web-researcher", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "look for documented facts about تطبيق الملاحظات on the web", "label": "web-researcher", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "look for documented facts about a calculator on the web", "label": "web-researcher", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "what do researchers say about لعبة بسيطة? search", "label": "web-researcher", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "what do researchers say about the notes tool? search", "label": "web-researcher", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "راجع الكود وابحث عن أخطاء في المتجر الإلكتروني", "label": "code-reviewer", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "راجع الكود وابحث عن أخطاء في قاعدة البيانات", "label": "code-reviewer", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "افحص جودة كود حاسبة الرواتب وأمانه", "label": "code-reviewer", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "افحص جودة كود the shop app وأمانه", "label": "code-reviewer", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "هل كود تطبيق الملاحظات فيه ثغرات؟", "label": "code-reviewer", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "هل كود a calculator فيه ثغرات؟", "label": "code-reviewer", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "قيّم أداء دالة لعبة بسيطة واقترح تحسينات", "label": "code-reviewer", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "قيّم أداء دالة the notes tool واقترح تحسينات", "label": "code-reviewer", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "راجع هذا الملف مراجعة نقدية الموقع الشخصي", "label": "code-reviewer", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "راجع هذا الملف مراجعة نقدية a small game", "label": "code-reviewer", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "review this code for bugs in قاعدة البيانات", "label": "code-reviewer", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "review this code for bugs in the website", "label": "code-reviewer", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "check the security of the shop app code", "label": "code-reviewer", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "check the security of the database code", "label": "code-reviewer", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "audit the quality of a calculator", "label": "code-reviewer", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "audit the quality of المتجر الإلكتروني", "label": "code-reviewer", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "critique my implementation of the notes tool", "label": "code-reviewer", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "critique my implementation of حاسبة الرواتب", "label": "code-reviewer", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "find vulnerabilities in a small game", "label": "code-reviewer", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "find vulnerabilities in تطبيق الملاحظات", "label": "code-reviewer", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "دقّق في كود the website وابحث عن الثغرات", "label": "code-reviewer", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "دقّق في كود لعبة بسيطة وابحث عن الثغرات", "label": "code-reviewer", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "مراجعة أمنية شاملة لتنفيذ the database", "label": "code-reviewer", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "مراجعة أمنية شاملة لتنفيذ الموقع الشخصي", "label": "code-reviewer", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "هل توجد أخطاء منطقية في المتجر الإلكتروني؟ افحص", "label": "code-reviewer", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "هل توجد أخطاء منطقية في قاعدة البيانات؟ افحص", "label": "code-reviewer", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "قيّم نظافة وقابلية صيانة كود حاسبة الرواتب", "label": "code-reviewer", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "قيّم نظافة وقابلية صيانة كود the shop app", "label": "code-reviewer", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "audit تطبيق الملاحظات code for security holes", "label": "code-reviewer", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "audit a calculator code for security holes", "label": "code-reviewer", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "check لعبة بسيطة implementation for logic errors", "label": "code-reviewer", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "check the notes tool implementation for logic errors", "label": "code-reviewer", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "اقرأ ملف المتجر الإلكتروني واعرض محتواه", "label": "file-manager", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "اقرأ ملف قاعدة البيانات واعرض محتواه", "label": "file-manager", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "أنشئ ملفاً جديداً باسم حاسبة الرواتب", "label": "file-manager", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "أنشئ ملفاً جديداً باسم the shop app", "label": "file-manager", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "رتب ملفات مجلد تطبيق الملاحظات", "label": "file-manager", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "رتب ملفات مجلد a calculator", "label": "file-manager", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "انسخ ملف لعبة بسيطة إلى مكان آخر", "label": "file-manager", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "انسخ ملف the notes tool إلى مكان آخر", "label": "file-manager", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "احذف الملفات القديمة في الموقع الشخصي", "label": "file-manager", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "احذف الملفات القديمة في a small game", "label": "file-manager", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "read the file قاعدة البيانات", "label": "file-manager", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "read the file the website", "label": "file-manager", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "create a new file named the shop app", "label": "file-manager", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "create a new file named the database", "label": "file-manager", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "organize the folder a calculator", "label": "file-manager", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "organize the folder المتجر الإلكتروني", "label": "file-manager", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "move and rename files in the notes tool", "label": "file-manager", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "move and rename files in حاسبة الرواتب", "label": "file-manager", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "list the files inside a small game", "label": "file-manager", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "list the files inside تطبيق الملاحظات", "label": "file-manager", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "اعرض قائمة الملفات الموجودة في the website", "label": "file-manager", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "اعرض قائمة الملفات الموجودة في لعبة بسيطة", "label": "file-manager", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "انقل ملف the database وأعد تسميته", "label": "file-manager", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "انقل ملف الموقع الشخصي وأعد تسميته", "label": "file-manager", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "اكتب محتوى جديداً داخل ملف المتجر الإلكتروني", "label": "file-manager", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "اكتب محتوى جديداً داخل ملف قاعدة البيانات", "label": "file-manager", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "ابحث عن ملف حاسبة الرواتب في مساحة العمل", "label": "file-manager", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "ابحث عن ملف the shop app في مساحة العمل", "label": "file-manager", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "show the files stored in تطبيق الملاحظات", "label": "file-manager", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "show the files stored in a calculator", "label": "file-manager", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "rename and move the لعبة بسيطة file", "label": "file-manager", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "rename and move the the notes tool file", "label": "file-manager", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "افتح تطبيق المتجر الإلكتروني على هاتفي", "label": "android-assistant", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "افتح تطبيق قاعدة البيانات على هاتفي", "label": "android-assistant", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "شغّل إعدادات الأندرويد الخاصة بـحاسبة الرواتب", "label": "android-assistant", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "شغّل إعدادات الأندرويد الخاصة بـthe shop app", "label": "android-assistant", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "أرسل أمراً لجهازي لفتح تطبيق الملاحظات", "label": "android-assistant", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "أرسل أمراً لجهازي لفتح a calculator", "label": "android-assistant", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "تحكم بهاتفي وافتح لعبة بسيطة", "label": "android-assistant", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "تحكم بهاتفي وافتح the notes tool", "label": "android-assistant", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "على الجوال شغّل الموقع الشخصي", "label": "android-assistant", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "على الجوال شغّل a small game", "label": "android-assistant", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "open the قاعدة البيانات app on my phone", "label": "android-assistant", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "open the the website app on my phone", "label": "android-assistant", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "run an android command for the shop app", "label": "android-assistant", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "run an android command for the database", "label": "android-assistant", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "control my phone to launch a calculator", "label": "android-assistant", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "control my phone to launch المتجر الإلكتروني", "label": "android-assistant", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "on my mobile start the notes tool", "label": "android-assistant", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "on my mobile start حاسبة الرواتب", "label": "android-assistant", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "send a command to my android device a small game", "label": "android-assistant", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "send a command to my android device تطبيق الملاحظات", "label": "android-assistant", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "من جوالي افتح قسم the website", "label": "android-assistant", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "من جوالي افتح قسم لعبة بسيطة", "label": "android-assistant", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "أرسل إشعاراً أو أمراً لهاتفي بخصوص the database", "label": "android-assistant", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "أرسل إشعاراً أو أمراً لهاتفي بخصوص الموقع الشخصي", "label": "android-assistant", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "شغّل على الجهاز المحمول المتجر الإلكتروني", "label": "android-assistant", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "شغّل على الجهاز المحمول قاعدة البيانات", "label": "android-assistant", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "ادخل إعدادات الهاتف وفعّل حاسبة الرواتب", "label": "android-assistant", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "ادخل إعدادات الهاتف وفعّل the shop app", "label": "android-assistant", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "from my mobile open تطبيق الملاحظات", "label": "android-assistant", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "from my mobile open a calculator", "label": "android-assistant", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "activate لعبة بسيطة in phone settings", "label": "android-assistant", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "activate the notes tool in phone settings", "label": "android-assistant", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "مرحبا كيف حالك اليوم؟", "label": "general-assistant", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "مرحبا كيف حالك اليوم؟", "label": "general-assistant", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "اشرح لي ببساطة ما هو حاسبة الرواتب", "label": "general-assistant", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "اشرح لي ببساطة ما هو the shop app", "label": "general-assistant", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "ترجم هذه الجملة عن تطبيق الملاحظات", "label": "general-assistant", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "ترجم هذه الجملة عن a calculator", "label": "general-assistant", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "اكتب لي رسالة قصيرة عن لعبة بسيطة", "label": "general-assistant", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "اكتب لي رسالة قصيرة عن the notes tool", "label": "general-assistant", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "ما رأيك في الموقع الشخصي؟", "label": "general-assistant", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "ما رأيك في a small game؟", "label": "general-assistant", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "hello how are you", "label": "general-assistant", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "hello how are you", "label": "general-assistant", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "explain the shop app in simple words", "label": "general-assistant", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "explain the database in simple words", "label": "general-assistant", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "translate this sentence about a calculator", "label": "general-assistant", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "translate this sentence about المتجر الإلكتروني", "label": "general-assistant", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "write a short message about the notes tool", "label": "general-assistant", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "write a short message about حاسبة الرواتب", "label": "general-assistant", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "tell me a joke about a small game", "label": "general-assistant", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "tell me a joke about تطبيق الملاحظات", "label": "general-assistant", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "أهلا بك، ما أخبارك؟", "label": "general-assistant", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "أهلا بك، ما أخبارك؟", "label": "general-assistant", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "اشرح مفهوم the database بأسلوب مبسط", "label": "general-assistant", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "اشرح مفهوم الموقع الشخصي بأسلوب مبسط", "label": "general-assistant", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "اكتب فقرة لطيفة عن المتجر الإلكتروني", "label": "general-assistant", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "اكتب فقرة لطيفة عن قاعدة البيانات", "label": "general-assistant", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "ساعدني أفهم حاسبة الرواتب من الأساس", "label": "general-assistant", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "ساعدني أفهم the shop app من الأساس", "label": "general-assistant", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "hey there, how is your day?", "label": "general-assistant", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "hey there, how is your day?", "label": "general-assistant", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "explain the concept of لعبة بسيطة simply", "label": "general-assistant", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "explain the concept of the notes tool simply", "label": "general-assistant", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "درّب نموذجاً على بيانات المتجر الإلكتروني", "label": "training", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "درّب نموذجاً على بيانات قاعدة البيانات", "label": "training", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "أريد تدريباً دقيقاً LoRA على حاسبة الرواتب", "label": "training", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "أريد تدريباً دقيقاً LoRA على the shop app", "label": "training", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "جهّز بيانات تدريب من ملفات تطبيق الملاحظات", "label": "training", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "جهّز بيانات تدريب من ملفات a calculator", "label": "training", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "قيّم النموذج المدرب على لعبة بسيطة", "label": "training", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "قيّم النموذج المدرب على the notes tool", "label": "training", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "كم يكلف تدريب نموذج الموقع الشخصي؟", "label": "training", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "كم يكلف تدريب نموذج a small game؟", "label": "training", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "train a model on قاعدة البيانات data", "label": "training", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "train a model on the website data", "label": "training", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "fine-tune with LoRA on the shop app", "label": "training", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "fine-tune with LoRA on the database", "label": "training", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "prepare a training dataset from a calculator", "label": "training", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "prepare a training dataset from المتجر الإلكتروني", "label": "training", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "evaluate the trained model on the notes tool", "label": "training", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "evaluate the trained model on حاسبة الرواتب", "label": "training", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "export the model to GGUF a small game", "label": "training", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "export the model to GGUF تطبيق الملاحظات", "label": "training", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "أريد نموذجاً مدرباً على أمثلة the website", "label": "training", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "أريد نموذجاً مدرباً على أمثلة لعبة بسيطة", "label": "training", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "ضبط دقيق للنموذج باستخدام بيانات the database", "label": "training", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "ضبط دقيق للنموذج باستخدام بيانات الموقع الشخصي", "label": "training", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "حوّل النموذج المدرب إلى Ollama المتجر الإلكتروني", "label": "training", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "حوّل النموذج المدرب إلى Ollama قاعدة البيانات", "label": "training", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "قارن أداء النموذج قبل وبعد تدريب حاسبة الرواتب", "label": "training", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "قارن أداء النموذج قبل وبعد تدريب the shop app", "label": "training", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "i want a model trained on تطبيق الملاحظات examples", "label": "training", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "i want a model trained on a calculator examples", "label": "training", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "compare model quality before and after training on لعبة بسيطة", "label": "training", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "compare model quality before and after training on the notes tool", "label": "training", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "شغّل ruff لفحص كود المتجر الإلكتروني", "label": "github-tools", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "شغّل ruff لفحص كود قاعدة البيانات", "label": "github-tools", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "ابحث بـ ripgrep داخل حاسبة الرواتب", "label": "github-tools", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "ابحث بـ ripgrep داخل the shop app", "label": "github-tools", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "استعلم بـ jq عن JSON تطبيق الملاحظات", "label": "github-tools", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "استعلم بـ jq عن JSON a calculator", "label": "github-tools", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "ابنِ موقعاً ثابتاً بـ zola لـلعبة بسيطة", "label": "github-tools", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "ابنِ موقعاً ثابتاً بـ zola لـthe notes tool", "label": "github-tools", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "حوّل مستند typst إلى PDF الموقع الشخصي", "label": "github-tools", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "حوّل مستند typst إلى PDF a small game", "label": "github-tools", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "اضغط صورة PNG بـ oxipng قاعدة البيانات", "label": "github-tools", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "اضغط صورة PNG بـ oxipng the website", "label": "github-tools", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "افحص سكربت godot للعبة the shop app", "label": "github-tools", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "افحص سكربت godot للعبة the database", "label": "github-tools", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "انطق بصوت piper البنت a calculator", "label": "github-tools", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "انطق بصوت piper البنت المتجر الإلكتروني", "label": "github-tools", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "اجرد مكونات syft لحزمة the notes tool", "label": "github-tools", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "اجرد مكونات syft لحزمة حاسبة الرواتب", "label": "github-tools", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "وقّع ملف a small game بـ minisign", "label": "github-tools", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "وقّع ملف تطبيق الملاحظات بـ minisign", "label": "github-tools", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "run ruff on the website code", "label": "github-tools", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "run ruff on لعبة بسيطة code", "label": "github-tools", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "search with ripgrep in the database", "label": "github-tools", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "search with ripgrep in الموقع الشخصي", "label": "github-tools", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "query JSON with jq for المتجر الإلكتروني", "label": "github-tools", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "query JSON with jq for قاعدة البيانات", "label": "github-tools", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "build a static site with zola for حاسبة الرواتب", "label": "github-tools", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "build a static site with zola for the shop app", "label": "github-tools", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "compile typst to PDF تطبيق الملاحظات", "label": "github-tools", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "compile typst to PDF a calculator", "label": "github-tools", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "check the godot script for لعبة بسيطة", "label": "github-tools", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "check the godot script for the notes tool", "label": "github-tools", "provenance": "hand-written Sable seed (synthetic, documented)", "split": "train"}
+{"text": "أريد خارطة طريق واضحة قبل البدء بـنظام الحجوزات", "label": "planner", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "أريد خارطة طريق واضحة قبل البدء بـأداة التقارير", "label": "planner", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "أريد خارطة طريق واضحة قبل البدء بـthe booking system", "label": "planner", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "أريد خارطة طريق واضحة قبل البدء بـa report tool", "label": "planner", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "كيف نبدأ وننهي نظام الحجوزات بترتيب صحيح؟", "label": "planner", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "كيف نبدأ وننهي أداة التقارير بترتيب صحيح؟", "label": "planner", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "كيف نبدأ وننهي the booking system بترتيب صحيح؟", "label": "planner", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "كيف نبدأ وننهي a report tool بترتيب صحيح؟", "label": "planner", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "give me a step by step strategy for نظام الحجوزات", "label": "planner", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "give me a step by step strategy for أداة التقارير", "label": "planner", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "give me a step by step strategy for the booking system", "label": "planner", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "give me a step by step strategy for a report tool", "label": "planner", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "sequence the work needed for نظام الحجوزات", "label": "planner", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "sequence the work needed for أداة التقارير", "label": "planner", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "sequence the work needed for the booking system", "label": "planner", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "sequence the work needed for a report tool", "label": "planner", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "الكود ينهار عند تشغيل نظام الحجوزات ما السبب؟", "label": "python-developer", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "الكود ينهار عند تشغيل أداة التقارير ما السبب؟", "label": "python-developer", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "الكود ينهار عند تشغيل the booking system ما السبب؟", "label": "python-developer", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "الكود ينهار عند تشغيل a report tool ما السبب؟", "label": "python-developer", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "أنشئ لي برنامجاً بلغة بايثون عن نظام الحجوزات", "label": "python-developer", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "أنشئ لي برنامجاً بلغة بايثون عن أداة التقارير", "label": "python-developer", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "أنشئ لي برنامجاً بلغة بايثون عن the booking system", "label": "python-developer", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "أنشئ لي برنامجاً بلغة بايثون عن a report tool", "label": "python-developer", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "my python crashes on نظام الحجوزات, help me fix it", "label": "python-developer", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "my python crashes on أداة التقارير, help me fix it", "label": "python-developer", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "my python crashes on the booking system, help me fix it", "label": "python-developer", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "my python crashes on a report tool, help me fix it", "label": "python-developer", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "build a script to process نظام الحجوزات", "label": "python-developer", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "build a script to process أداة التقارير", "label": "python-developer", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "build a script to process the booking system", "label": "python-developer", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "build a script to process a report tool", "label": "python-developer", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "أحتاج تقريراً بمصادر موثوقة عن نظام الحجوزات", "label": "web-researcher", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "أحتاج تقريراً بمصادر موثوقة عن أداة التقارير", "label": "web-researcher", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "أحتاج تقريراً بمصادر موثوقة عن the booking system", "label": "web-researcher", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "أحتاج تقريراً بمصادر موثوقة عن a report tool", "label": "web-researcher", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "تصفح المواقع واجمع لي آخر ما قيل عن نظام الحجوزات", "label": "web-researcher", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "تصفح المواقع واجمع لي آخر ما قيل عن أداة التقارير", "label": "web-researcher", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "تصفح المواقع واجمع لي آخر ما قيل عن the booking system", "label": "web-researcher", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "تصفح المواقع واجمع لي آخر ما قيل عن a report tool", "label": "web-researcher", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "gather online evidence about نظام الحجوزات", "label": "web-researcher", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "gather online evidence about أداة التقارير", "label": "web-researcher", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "gather online evidence about the booking system", "label": "web-researcher", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "gather online evidence about a report tool", "label": "web-researcher", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "find recent articles covering نظام الحجوزات", "label": "web-researcher", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "find recent articles covering أداة التقارير", "label": "web-researcher", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "find recent articles covering the booking system", "label": "web-researcher", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "find recent articles covering a report tool", "label": "web-researcher", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "انظر للكود بعين ناقدة وأخبرني بعيوب نظام الحجوزات", "label": "code-reviewer", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "انظر للكود بعين ناقدة وأخبرني بعيوب أداة التقارير", "label": "code-reviewer", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "انظر للكود بعين ناقدة وأخبرني بعيوب the booking system", "label": "code-reviewer", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "انظر للكود بعين ناقدة وأخبرني بعيوب a report tool", "label": "code-reviewer", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "هل تنفيذ نظام الحجوزات آمن ونظيف؟ راجعه", "label": "code-reviewer", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "هل تنفيذ أداة التقارير آمن ونظيف؟ راجعه", "label": "code-reviewer", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "هل تنفيذ the booking system آمن ونظيف؟ راجعه", "label": "code-reviewer", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "هل تنفيذ a report tool آمن ونظيف؟ راجعه", "label": "code-reviewer", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "inspect نظام الحجوزات for flaws and risks", "label": "code-reviewer", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "inspect أداة التقارير for flaws and risks", "label": "code-reviewer", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "inspect the booking system for flaws and risks", "label": "code-reviewer", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "inspect a report tool for flaws and risks", "label": "code-reviewer", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "give a critical review of نظام الحجوزات code", "label": "code-reviewer", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "give a critical review of أداة التقارير code", "label": "code-reviewer", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "give a critical review of the booking system code", "label": "code-reviewer", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "give a critical review of a report tool code", "label": "code-reviewer", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "افتح لي مستند نظام الحجوزات من مساحة العمل", "label": "file-manager", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "افتح لي مستند أداة التقارير من مساحة العمل", "label": "file-manager", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "افتح لي مستند the booking system من مساحة العمل", "label": "file-manager", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "افتح لي مستند a report tool من مساحة العمل", "label": "file-manager", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "نظّم لي أوراق ومجلدات نظام الحجوزات", "label": "file-manager", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "نظّم لي أوراق ومجلدات أداة التقارير", "label": "file-manager", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "نظّم لي أوراق ومجلدات the booking system", "label": "file-manager", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "نظّم لي أوراق ومجلدات a report tool", "label": "file-manager", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "show me the contents of document نظام الحجوزات", "label": "file-manager", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "show me the contents of document أداة التقارير", "label": "file-manager", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "show me the contents of document the booking system", "label": "file-manager", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "show me the contents of document a report tool", "label": "file-manager", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "tidy up my workspace files نظام الحجوزات", "label": "file-manager", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "tidy up my workspace files أداة التقارير", "label": "file-manager", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "tidy up my workspace files the booking system", "label": "file-manager", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "tidy up my workspace files a report tool", "label": "file-manager", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "من الهاتف ادخل على نظام الحجوزات", "label": "android-assistant", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "من الهاتف ادخل على أداة التقارير", "label": "android-assistant", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "من الهاتف ادخل على the booking system", "label": "android-assistant", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "من الهاتف ادخل على a report tool", "label": "android-assistant", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "جهازي الأندرويد يحتاج تشغيل نظام الحجوزات", "label": "android-assistant", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "جهازي الأندرويد يحتاج تشغيل أداة التقارير", "label": "android-assistant", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "جهازي الأندرويد يحتاج تشغيل the booking system", "label": "android-assistant", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "جهازي الأندرويد يحتاج تشغيل a report tool", "label": "android-assistant", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "launch نظام الحجوزات on the handset please", "label": "android-assistant", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "launch أداة التقارير on the handset please", "label": "android-assistant", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "launch the booking system on the handset please", "label": "android-assistant", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "launch a report tool on the handset please", "label": "android-assistant", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "use the phone companion for نظام الحجوزات", "label": "android-assistant", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "use the phone companion for أداة التقارير", "label": "android-assistant", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "use the phone companion for the booking system", "label": "android-assistant", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "use the phone companion for a report tool", "label": "android-assistant", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "صباح الخير، حدثني عن نظام الحجوزات", "label": "general-assistant", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "صباح الخير، حدثني عن أداة التقارير", "label": "general-assistant", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "صباح الخير، حدثني عن the booking system", "label": "general-assistant", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "صباح الخير، حدثني عن a report tool", "label": "general-assistant", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "لخص لي فكرة نظام الحجوزات بكلمات سهلة", "label": "general-assistant", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "لخص لي فكرة أداة التقارير بكلمات سهلة", "label": "general-assistant", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "لخص لي فكرة the booking system بكلمات سهلة", "label": "general-assistant", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "لخص لي فكرة a report tool بكلمات سهلة", "label": "general-assistant", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "good morning, chat with me about نظام الحجوزات", "label": "general-assistant", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "good morning, chat with me about أداة التقارير", "label": "general-assistant", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "good morning, chat with me about the booking system", "label": "general-assistant", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "good morning, chat with me about a report tool", "label": "general-assistant", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "give me a simple summary of نظام الحجوزات", "label": "general-assistant", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "give me a simple summary of أداة التقارير", "label": "general-assistant", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "give me a simple summary of the booking system", "label": "general-assistant", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "give me a simple summary of a report tool", "label": "general-assistant", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "علّم النموذج من أمثلة نظام الحجوزات وقس أداءه", "label": "training", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "علّم النموذج من أمثلة أداة التقارير وقس أداءه", "label": "training", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "علّم النموذج من أمثلة the booking system وقس أداءه", "label": "training", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "علّم النموذج من أمثلة a report tool وقس أداءه", "label": "training", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "ما حد الموارد المناسب لتدريب نظام الحجوزات؟", "label": "training", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "ما حد الموارد المناسب لتدريب أداة التقارير؟", "label": "training", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "ما حد الموارد المناسب لتدريب the booking system؟", "label": "training", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "ما حد الموارد المناسب لتدريب a report tool؟", "label": "training", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "teach the model using نظام الحجوزات examples", "label": "training", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "teach the model using أداة التقارير examples", "label": "training", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "teach the model using the booking system examples", "label": "training", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "teach the model using a report tool examples", "label": "training", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "advise me on GPU and cost to train نظام الحجوزات", "label": "training", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "advise me on GPU and cost to train أداة التقارير", "label": "training", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "advise me on GPU and cost to train the booking system", "label": "training", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "advise me on GPU and cost to train a report tool", "label": "training", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "استخدم أداة GitHub المناسبة لفحص نظام الحجوزات", "label": "github-tools", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "استخدم أداة GitHub المناسبة لفحص أداة التقارير", "label": "github-tools", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "استخدم أداة GitHub المناسبة لفحص the booking system", "label": "github-tools", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "استخدم أداة GitHub المناسبة لفحص a report tool", "label": "github-tools", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "شغّل أداة محلية من أدوات GitHub على نظام الحجوزات", "label": "github-tools", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "شغّل أداة محلية من أدوات GitHub على أداة التقارير", "label": "github-tools", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "شغّل أداة محلية من أدوات GitHub على the booking system", "label": "github-tools", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "شغّل أداة محلية من أدوات GitHub على a report tool", "label": "github-tools", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "use the right github tool for نظام الحجوزات", "label": "github-tools", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "use the right github tool for أداة التقارير", "label": "github-tools", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "use the right github tool for the booking system", "label": "github-tools", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "use the right github tool for a report tool", "label": "github-tools", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "run a local github binary on نظام الحجوزات", "label": "github-tools", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "run a local github binary on أداة التقارير", "label": "github-tools", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "run a local github binary on the booking system", "label": "github-tools", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}
+{"text": "run a local github binary on a report tool", "label": "github-tools", "provenance": "hand-written Sable seed, held-out phrasings", "split": "heldout"}

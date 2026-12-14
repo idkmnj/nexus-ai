@@ -1,0 +1,89 @@
+{
+ "batch": "github-batch4",
+ "tools": {
+  "bat": {
+   "repo": "sharkdp/bat",
+   "tag": "v0.27.0",
+   "asset": "bat-v0.27.0-x86_64-unknown-linux-gnu.tar.gz",
+   "asset_bytes": 3986830,
+   "asset_sha256": "0ac86f417ef02d5dc07ac641c84ee979d3781a6482656fa957b3803737955223",
+   "upstream_checksum_verified": false,
+   "binary": "bat",
+   "binary_bytes": 7866528,
+   "binary_sha256": "63d3954c3311b2a20c3849ecbb69276baaf2b6db33a227cd908c017ddcc7c8f3",
+   "license": "MIT OR Apache-2.0",
+   "license_file": "licenses/bat.txt"
+  },
+  "shfmt": {
+   "repo": "mvdan/sh",
+   "tag": "v3.12.0",
+   "asset": "shfmt_v3.12.0_linux_amd64",
+   "asset_bytes": 2916536,
+   "asset_sha256": "d9fbb2a9c33d13f47e7618cf362a914d029d02a6df124064fff04fd688a745ea",
+   "upstream_checksum_verified": false,
+   "binary": "shfmt",
+   "binary_bytes": 2916536,
+   "binary_sha256": "d9fbb2a9c33d13f47e7618cf362a914d029d02a6df124064fff04fd688a745ea",
+   "license": "BSD-3-Clause",
+   "license_file": "licenses/shfmt.txt"
+  },
+  "taplo": {
+   "repo": "tamasfe/taplo",
+   "tag": "0.10.0",
+   "asset": "taplo-linux-x86_64.gz",
+   "asset_bytes": 5116068,
+   "asset_sha256": "8fe196b894ccf9072f98d4e1013a180306e17d244830b03986ee5e8eabeb6156",
+   "upstream_checksum_verified": false,
+   "binary": "taplo",
+   "binary_bytes": 12647136,
+   "binary_sha256": "dad2faf6377d2daa4f4fabf459fe7ccfb98a5448f0d4bca8270ca9acb0409bfe",
+   "license": "MIT",
+   "license_file": "licenses/taplo.txt"
+  },
+  "actionlint": {
+   "repo": "rhysd/actionlint",
+   "tag": "v1.7.7",
+   "asset": "actionlint_1.7.7_linux_amd64.tar.gz",
+   "asset_bytes": 2080472,
+   "asset_sha256": "023070a287cd8cccd71515fedc843f1985bf96c436b7effaecce67290e7e0757",
+   "upstream_checksum_verified": false,
+   "binary": "actionlint",
+   "binary_bytes": 5132440,
+   "binary_sha256": "9f7dedb4e23f89f2922073d1a6720405b7b520d4f5832ebb96f0d55a2958886c",
+   "license": "MIT",
+   "license_file": "licenses/actionlint.txt"
+  },
+  "cue": {
+   "repo": "cue-lang/cue",
+   "tag": "v0.14.1",
+   "asset": "cue_v0.14.1_linux_amd64.tar.gz",
+   "asset_bytes": 8486961,
+   "asset_sha256": "c7d29f5988d088627cf53bd6a223807c466066cf432c7cf5c36429ffc9e734f6",
+   "upstream_checksum_verified": false,
+   "binary": "cue",
+   "binary_bytes": 21205176,
+   "binary_sha256": "d6ec580582ed4e90bb6e848b96913440cf58e88e06ffd11849a0dd5f2a6dce10",
+   "license": "Apache-2.0",
+   "license_file": "licenses/cue.txt"
+  },
+  "dasel": {
+   "repo": "TomWright/dasel",
+   "tag": "v2.8.1",
+   "asset": "dasel_linux_amd64",
+   "asset_bytes": 12772570,
+   "asset_sha256": "21fda0a4dc3c779c42737eca4b37e4f187d7ab91ba6301eed97b801af84a9ea2",
+   "upstream_checksum_verified": false,
+   "binary": "dasel",
+   "binary_bytes": 12772570,
+   "binary_sha256": "21fda0a4dc3c779c42737eca4b37e4f187d7ab91ba6301eed97b801af84a9ea2",
+   "license": "MIT",
+   "license_file": "licenses/dasel.txt"
+  }
+ },
+ "rules": {
+  "auto_allow": false,
+  "approval_per_run": true,
+  "keys_required": false,
+  "note": "binaries are local-only; cloud multi-user exec stays disabled"
+ }
+}

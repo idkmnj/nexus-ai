@@ -1,0 +1,89 @@
+{
+ "batch": "github-batch6",
+ "tools": {
+  "fend": {
+   "repo": "printfn/fend",
+   "tag": "v1.5.6",
+   "asset": "fend-1.5.6-linux-x86_64-gnu.zip",
+   "asset_bytes": 1383576,
+   "asset_sha256": "885b696035bea6cb032950f978f59daec50c4f11fc2c62011175aecccf6d5810",
+   "upstream_checksum_verified": false,
+   "binary": "fend",
+   "binary_bytes": 3312184,
+   "binary_sha256": "073b3be71877c0d29350929c9965a6eef1b9ebb33fd9374d419806b8ece00558",
+   "license": "MIT",
+   "license_file": "licenses/fend.txt"
+  },
+  "gltfpack": {
+   "repo": "zeux/meshoptimizer",
+   "tag": "v0.24",
+   "asset": "gltfpack-ubuntu.zip",
+   "asset_bytes": 1461399,
+   "asset_sha256": "4a8a1724706380738ca3e026f106849b8f891ffa725a73f9c9d184d3db68de37",
+   "upstream_checksum_verified": false,
+   "binary": "gltfpack",
+   "binary_bytes": 3092144,
+   "binary_sha256": "4e1b381ea7085f4f8edf888b47d36c3b21aa0014300814ab3a475c23a57faec1",
+   "license": "MIT",
+   "license_file": "licenses/gltfpack.txt"
+  },
+  "pmtiles": {
+   "repo": "protomaps/go-pmtiles",
+   "tag": "v1.28.2",
+   "asset": "go-pmtiles_1.28.2_Linux_x86_64.tar.gz",
+   "asset_bytes": 12971423,
+   "asset_sha256": "e5fb0c250a28eea7a659def974a9d1d9c5815532e6e655396d6756fd3f23e74a",
+   "upstream_checksum_verified": false,
+   "binary": "pmtiles",
+   "binary_bytes": 40460440,
+   "binary_sha256": "9ce0a2eca8f40484e27db293d1e0079daab8855295380bbec7fe8c0113317801",
+   "license": "BSD-3-Clause",
+   "license_file": "licenses/pmtiles.txt"
+  },
+  "typos": {
+   "repo": "crate-ci/typos",
+   "tag": "v1.40.0",
+   "asset": "typos-v1.40.0-x86_64-unknown-linux-musl.tar.gz",
+   "asset_bytes": 8222350,
+   "asset_sha256": "485405d0a92871f45ead0703d23c04ae6969ad4a6e5799794f55eb04b9f07801",
+   "upstream_checksum_verified": false,
+   "binary": "typos",
+   "binary_bytes": 32454632,
+   "binary_sha256": "9d9353d47b7c0642566fb250d451133d0f45c1713cfb3303e0577407756ea4bd",
+   "license": "MIT OR Apache-2.0",
+   "license_file": "licenses/typos.txt"
+  },
+  "biome": {
+   "repo": "biomejs/biome",
+   "tag": "@biomejs/biome@2.3.0",
+   "asset": "biome-linux-x64",
+   "asset_bytes": 43339080,
+   "asset_sha256": "461f6ae6d05966dec42135874aca7fbf4c4b77ebef7c3c50c5383c920fe4d9d2",
+   "upstream_checksum_verified": false,
+   "binary": "biome",
+   "binary_bytes": 43339080,
+   "binary_sha256": "461f6ae6d05966dec42135874aca7fbf4c4b77ebef7c3c50c5383c920fe4d9d2",
+   "license": "MIT OR Apache-2.0",
+   "license_file": "licenses/biome.txt"
+  },
+  "avifenc": {
+   "repo": "AOMediaCodec/libavif",
+   "tag": "v1.3.0",
+   "asset": "linux-artifacts.zip",
+   "asset_bytes": 13771745,
+   "asset_sha256": "e8627318dc438184de6bde2a6802a908a92eda2c5947ef40ca67074d36c09888",
+   "upstream_checksum_verified": false,
+   "binary": "avifenc",
+   "binary_bytes": 14652096,
+   "binary_sha256": "50c4d480b96358d333aef582a0f054a49fd090fba9f9333e6a91aa81787b9927",
+   "license": "BSD-2-Clause",
+   "license_file": "licenses/avifenc.txt"
+  }
+ },
+ "rules": {
+  "auto_allow": false,
+  "approval_per_run": true,
+  "keys_required": false,
+  "note": "binaries are local-only; cloud multi-user exec stays disabled"
+ }
+}

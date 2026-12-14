@@ -1,0 +1,38 @@
+{
+ "date": "2026-12-14",
+ "rules": {
+  "auto_allow": false,
+  "planted_keys": false,
+  "approval_per_external_call": true
+ },
+ "playwright": {
+  "package": "playwright-core",
+  "version": "1.57.0",
+  "license": "Apache-2.0",
+  "installed_locally": true,
+  "in_deploy_package": false
+ },
+ "sdk_wheels_inspected_not_vendored": [
+  {
+   "file": "composio-0.36.0-py3-none-any.whl",
+   "bytes": 328734,
+   "sha256": "dc113a3224b28e1a75036790d282170d0748bc1df62619b8cd2a4aeb26fea5ce"
+  },
+  {
+   "file": "firecrawl_py-4.62.0-py3-none-any.whl",
+   "bytes": 183343,
+   "sha256": "f4e908be7e1807ad6c765d31e373ad2409a2f775ad94aefb9b2f37f86fcfba5f"
+  },
+  {
+   "file": "posthog-8.17.1-py3-none-any.whl",
+   "bytes": 682196,
+   "sha256": "baa06eb1d0512395891d99e02e43030d67de6dd449ceb0a0c65c267bef383c5f"
+  }
+ ],
+ "not_downloaded": {
+  "firecrawl_server": "AGPL-3.0 + heavy self-host; SDK MIT only",
+  "posthog_stack": "47-service hobby stack, ee/ enterprise; SDK MIT only",
+  "composio_backend": "hosted service, needs user key; SDK MIT only",
+  "n8n_workflows_content": "MIT but execution-risk check barred copy/run; original adapter"
+ }
+}

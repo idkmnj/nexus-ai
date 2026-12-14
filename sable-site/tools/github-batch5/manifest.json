@@ -1,0 +1,89 @@
+{
+ "batch": "github-batch5",
+ "tools": {
+  "minify": {
+   "repo": "tdewolff/minify",
+   "tag": "v2.24.3",
+   "asset": "minify_linux_amd64.tar.gz",
+   "asset_bytes": 2133715,
+   "asset_sha256": "01ce362f56ad4187bd106bec5311f421083b3942c3a3f2d866c6b3d508101d9a",
+   "upstream_checksum_verified": false,
+   "binary": "minify",
+   "binary_bytes": 5009592,
+   "binary_sha256": "cca58744d99100810c9bccd15bd60917b577636e5e1a680c8faed85e25bc2eac",
+   "license": "MIT",
+   "license_file": "licenses/minify.txt"
+  },
+  "glow": {
+   "repo": "charmbracelet/glow",
+   "tag": "v2.1.1",
+   "asset": "glow_2.1.1_Linux_x86_64.tar.gz",
+   "asset_bytes": 6321230,
+   "asset_sha256": "59106b08be69b2a0bda1178327bbb7accd584e7c113ba3d2f5ef6e48ff3ac27f",
+   "upstream_checksum_verified": false,
+   "binary": "glow",
+   "binary_bytes": 17477816,
+   "binary_sha256": "ea8dfc54d878653b07e0e283d7155b48cb0dca3fe11683f7d5e40d3b567eadcf",
+   "license": "MIT",
+   "license_file": "licenses/glow.txt"
+  },
+  "marp": {
+   "repo": "marp-team/marp-cli",
+   "tag": "v4.2.3",
+   "asset": "marp-cli-v4.2.3-linux.tar.gz",
+   "asset_bytes": 66906211,
+   "asset_sha256": "8badbf06aedd1971be305445959724f3cbafe62c9b47035f0bde5388f01f6e4b",
+   "upstream_checksum_verified": false,
+   "binary": "marp",
+   "binary_bytes": 113686299,
+   "binary_sha256": "54f93c720991417133f100062bf8de4ae061aba97be27e8233e3147606a694ec",
+   "license": "MIT",
+   "license_file": "licenses/marp.txt"
+  },
+  "caddy": {
+   "repo": "caddyserver/caddy",
+   "tag": "v2.10.2",
+   "asset": "caddy_2.10.2_linux_amd64.tar.gz",
+   "asset_bytes": 15875694,
+   "asset_sha256": "5c218bc34c9197369263da7e9317a83acdbd80ef45d94dca5eff76e727c67cdd",
+   "upstream_checksum_verified": false,
+   "binary": "caddy",
+   "binary_bytes": 44376248,
+   "binary_sha256": "4ef1f68c70219536b2711fd16547a79841a2dec2d6b4e56b1e3e5e9da76028e6",
+   "license": "Apache-2.0",
+   "license_file": "licenses/caddy.txt"
+  },
+  "ouch": {
+   "repo": "ouch-org/ouch",
+   "tag": "0.6.1",
+   "asset": "ouch-x86_64-unknown-linux-gnu.tar.gz",
+   "asset_bytes": 2557587,
+   "asset_sha256": "4b58b8eb935cb6860242dd16706f4a0c34dadb7761f636d4e45c4c91acdf7795",
+   "upstream_checksum_verified": false,
+   "binary": "ouch",
+   "binary_bytes": 5805264,
+   "binary_sha256": "d473324950f4610120362e2da910d076f5a70979a20bd1093b7d6832c5b83c6e",
+   "license": "MIT OR Apache-2.0",
+   "license_file": "licenses/ouch.txt"
+  },
+  "eza": {
+   "repo": "eza-community/eza",
+   "tag": "v0.23.4",
+   "asset": "eza_x86_64-unknown-linux-gnu.tar.gz",
+   "asset_bytes": 1050865,
+   "asset_sha256": "0c38665440226cd8bef5d1d4f3bc6ff77c927fb0d68b752739105db7ab5b358d",
+   "upstream_checksum_verified": false,
+   "binary": "eza",
+   "binary_bytes": 2294768,
+   "binary_sha256": "ef1f85a17c0e6db8df26480740dcdc92a8a0acb7c25d560a01bfc2c9c7d51021",
+   "license": "MIT",
+   "license_file": "licenses/eza.txt"
+  }
+ },
+ "rules": {
+  "auto_allow": false,
+  "approval_per_run": true,
+  "keys_required": false,
+  "note": "binaries are local-only; cloud multi-user exec stays disabled"
+ }
+}

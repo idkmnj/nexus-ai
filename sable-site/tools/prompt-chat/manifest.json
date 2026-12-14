@@ -1,0 +1,27 @@
+{
+  "skill": "prompt-chat",
+  "date": "2026-12-14",
+  "source": "https://github.com/f/prompts.chat",
+  "source_file": "prompts.csv (main branch, pinned by sha256; GitHub API commit lookup returned 403 without a key, no key used)",
+  "source_csv_bytes": 12473638,
+  "source_csv_sha256": "9b4198d07bd5820e7e775c5d779b14ec673b14a93f399449e2bc577a7efd30d0",
+  "license": "CC0-1.0 (prompt content/data) + MIT (source code); see LICENSE, LICENSE-CC0, LICENSE-MIT",
+  "upstream_rows": 3259,
+  "kept": 1873,
+  "rejected": {
+    "type_or_size": 1376,
+    "danger": 6,
+    "secret_like": 0,
+    "duplicate": 4
+  },
+  "filter": "TEXT only; act 3-80 chars; prompt 80-2000 chars; jailbreak/unrestricted/malware-class patterns removed; secret-like strings removed; duplicate acts removed. Re-applied at load time in backend/modules/prompt_chat.py.",
+  "filtered_json_bytes": 1715678,
+  "filtered_gz_bytes": 596014,
+  "filtered_gz_sha256": "d0830df249ab008d2683828c07aea5c900a80af86f1680994c015ae43673ea33",
+  "licenses_sha256": {
+    "LICENSE": "82201d04d22eea74216fcacc9bc9e695184aef435a415e3564cf806c962854f8",
+    "LICENSE-CC0": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499",
+    "LICENSE-MIT": "ac6e7a00981f0ce529d30c96fca2583d7baaf7a08589920a2c28fb54725efcda"
+  },
+  "safety": "No code downloaded or run, no network at runtime, no API keys, no auto-allow: skill enabled=False, activation/search needs approved=true, max 3 skills per task and max 3 prompts per search."
+}

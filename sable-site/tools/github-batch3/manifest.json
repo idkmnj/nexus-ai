@@ -1,0 +1,186 @@
+{
+  "batch": "github-3",
+  "date": "2026-12-14",
+  "source": "GitHub releases only",
+  "platform": "linux-x86_64",
+  "tools": {
+    "delta": {
+      "repo": "dandavison/delta",
+      "tag": "0.23.0",
+      "license": "MIT",
+      "domain": "git-design",
+      "asset": "delta-0.23.0-x86_64-unknown-linux-gnu.tar.gz",
+      "asset_url": "https://github.com/dandavison/delta/releases/download/0.23.0/delta-0.23.0-x86_64-unknown-linux-gnu.tar.gz",
+      "asset_bytes": 5848811,
+      "asset_sha256": "eca9c305f0164bc51413f68aa0722c5bf9d879881fe006a65464ff4325519f26",
+      "upstream_checksum_verified": false,
+      "binary": "delta",
+      "binary_bytes": 13246536,
+      "binary_sha256": "6c2ca1815688128cffe0c24d2158182606c85c250998a3ceb53f553cdffc02b1",
+      "licenses": [
+        {
+          "file": "LICENSE",
+          "bytes": 1051,
+          "sha256": "3c7f629a291a54889b6be5db2fc470462f27005c315d81edc1630f1d34046fd4"
+        }
+      ]
+    },
+    "fd": {
+      "repo": "sharkdp/fd",
+      "tag": "v10.5.2",
+      "license": "MIT OR Apache-2.0",
+      "domain": "files",
+      "asset": "fd-v10.5.2-x86_64-unknown-linux-gnu.tar.gz",
+      "asset_url": "https://github.com/sharkdp/fd/releases/download/v10.5.2/fd-v10.5.2-x86_64-unknown-linux-gnu.tar.gz",
+      "asset_bytes": 1747445,
+      "asset_sha256": "985e24041e9ef6e9a38e9e088743405dde23d7220aa96740f091862167d9ff28",
+      "upstream_checksum_verified": false,
+      "binary": "fd",
+      "binary_bytes": 4163896,
+      "binary_sha256": "072e10f9607ecb14abaad60e7f2947b8a87f876aedf4da999919e3960cd03865",
+      "licenses": [
+        {
+          "file": "LICENSE-APACHE",
+          "bytes": 10838,
+          "sha256": "73c83c60d817e7df1943cb3f0af81e4939a8352c9a96c2fd00451b1116fa635c"
+        },
+        {
+          "file": "LICENSE-MIT",
+          "bytes": 1082,
+          "sha256": "322cfc7aa0c774d0eca3b2610f1d414de3ddbd7d8dd4b9dea941a13a6eb07455"
+        }
+      ]
+    },
+    "lychee": {
+      "repo": "lycheeverse/lychee",
+      "tag": "lychee-v0.24.2",
+      "license": "MIT OR Apache-2.0",
+      "domain": "web-qa",
+      "asset": "lychee-x86_64-unknown-linux-gnu.tar.gz",
+      "asset_url": "https://github.com/lycheeverse/lychee/releases/download/lychee-v0.24.2/lychee-x86_64-unknown-linux-gnu.tar.gz",
+      "asset_bytes": 7626970,
+      "asset_sha256": "1f4e0ef7f6554a6ed33dd7ac144fb2e1bbed98598e7af973042fc5cd43951c9a",
+      "upstream_checksum_verified": false,
+      "binary": "lychee",
+      "binary_bytes": 19827680,
+      "binary_sha256": "87e6e75195df5753f08c53b5c0a13694b8328edd8df009914ae9e29b5000162d",
+      "licenses": [
+        {
+          "file": "LICENSE-APACHE",
+          "bytes": 10842,
+          "sha256": "992df51ac0d6b07c1d7cb310dbeb60ed72b03a6a937779b273f82bdb6a757f6f"
+        },
+        {
+          "file": "LICENSE-MIT",
+          "bytes": 1079,
+          "sha256": "7175e5dd1db3111bbab4e5bafcab2544780452bb6ca8f347b0187446498630d1"
+        }
+      ]
+    },
+    "pdfcpu": {
+      "repo": "pdfcpu/pdfcpu",
+      "tag": "v0.16.4",
+      "license": "Apache-2.0",
+      "domain": "documents",
+      "asset": "pdfcpu_0.16.4_Linux_x86_64.tar.xz",
+      "asset_url": "https://github.com/pdfcpu/pdfcpu/releases/download/v0.16.4/pdfcpu_0.16.4_Linux_x86_64.tar.xz",
+      "asset_bytes": 6365108,
+      "asset_sha256": "3271fdd66f4ec32f5a6282f85630f83b92e98d4db7e407cc0f56d9b543f63ecd",
+      "upstream_checksum_verified": false,
+      "binary": "pdfcpu",
+      "binary_bytes": 17367200,
+      "binary_sha256": "710904adc4fe5dd9dfeffe84e0e344001df756c3fff7c6072867430d2cabeeb9",
+      "licenses": [
+        {
+          "file": "LICENSE.txt",
+          "bytes": 11358,
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        }
+      ]
+    },
+    "scc": {
+      "repo": "boyter/scc",
+      "tag": "v4.1.0",
+      "license": "MIT",
+      "domain": "code-metrics",
+      "asset": "scc_Linux_x86_64.tar.gz",
+      "asset_url": "https://github.com/boyter/scc/releases/download/v4.1.0/scc_Linux_x86_64.tar.gz",
+      "asset_bytes": 7016834,
+      "asset_sha256": "c7328436d3027f4357d3d7853f7dc3ac2bbcb4ca08f1adad91a27c593884079b",
+      "upstream_checksum_verified": false,
+      "binary": "scc",
+      "binary_bytes": 18018464,
+      "binary_sha256": "4763d7437218d2d642e2f2a4f7f078e044aa67e0e15b90bab6c70d5fc0ab4022",
+      "licenses": [
+        {
+          "file": "LICENSE",
+          "bytes": 1099,
+          "sha256": "394715fd981d15253bdc4677286abfce01da356040381a0d9de7701bd7c8069c"
+        }
+      ]
+    },
+    "gron": {
+      "repo": "tomnomnom/gron",
+      "tag": "v0.7.1",
+      "license": "MIT",
+      "domain": "data",
+      "asset": "gron-linux-amd64-0.7.1.tgz",
+      "asset_url": "https://github.com/tomnomnom/gron/releases/download/v0.7.1/gron-linux-amd64-0.7.1.tgz",
+      "asset_bytes": 4052281,
+      "asset_sha256": "ca0335826b02b044fa05d7e951521e45c6ced1c381a73ed5803450088e18bf22",
+      "upstream_checksum_verified": false,
+      "binary": "gron",
+      "binary_bytes": 7182790,
+      "binary_sha256": "c41b8406a7de3e325c00404afeaf9324112e017cd3318aa32df4460ec48854a4",
+      "licenses": [
+        {
+          "file": "LICENSE",
+          "bytes": 1067,
+          "sha256": "357b96007f734eb3ff921cb0bc533c763271e7d3f04c5fec7b9eab51f71be663"
+        }
+      ]
+    },
+    "sd": {
+      "repo": "chmln/sd",
+      "tag": "v1.1.0",
+      "license": "MIT",
+      "domain": "text",
+      "asset": "sd-v1.1.0-x86_64-unknown-linux-gnu.tar.gz",
+      "asset_url": "https://github.com/chmln/sd/releases/download/v1.1.0/sd-v1.1.0-x86_64-unknown-linux-gnu.tar.gz",
+      "asset_bytes": 988815,
+      "asset_sha256": "3613eca74cd686739bb5a6d68319aa56c747e7315274d02323a2ca2b1c5d82d2",
+      "upstream_checksum_verified": false,
+      "binary": "sd",
+      "binary_bytes": 2431776,
+      "binary_sha256": "f59292eba50873b61afc520e5b25f23d4fbcb0068d5408a13537c4c98c4dc69f",
+      "licenses": [
+        {
+          "file": "LICENSE",
+          "bytes": 1064,
+          "sha256": "531a4a325368974524d09db46e9f48c37c6c7f10357176cb2a727540c80f313e"
+        }
+      ]
+    },
+    "htmlq": {
+      "repo": "mgdm/htmlq",
+      "tag": "v0.4.0",
+      "license": "MIT",
+      "domain": "web",
+      "asset": "htmlq-x86_64-linux.tar.gz",
+      "asset_url": "https://github.com/mgdm/htmlq/releases/download/v0.4.0/htmlq-x86_64-linux.tar.gz",
+      "asset_bytes": 1828687,
+      "asset_sha256": "4f63c8d9d835aa1f18f472da2eb5fc88295ede6aebcc7949fd428403707fc74a",
+      "upstream_checksum_verified": false,
+      "binary": "htmlq",
+      "binary_bytes": 6704192,
+      "binary_sha256": "dcf0419fe64ba99809ec49b78b1c5a2c72cec627ce8dc4deedb5c3b914035085",
+      "licenses": [
+        {
+          "file": "LICENSE",
+          "bytes": 1072,
+          "sha256": "d456ecab8c75cb216100cf7eddb0d6c672e123884745a4ce8d4962496c2f904f"
+        }
+      ]
+    }
+  }
+}

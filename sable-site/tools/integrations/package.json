@@ -1,0 +1,12 @@
+{
+  "name": "sable-integrations",
+  "version": "1.0.0",
+  "description": "Sable local Playwright runtime (Apache-2.0). Local only; not in cloud image.",
+  "keywords": [],
+  "author": "",
+  "license": "Apache-2.0 (playwright-core); Sable adapter original",
+  "dependencies": {
+    "playwright-core": "1.57.0"
+  },
+  "private": true
+}
