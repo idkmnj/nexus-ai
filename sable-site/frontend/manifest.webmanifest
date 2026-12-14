@@ -1,1 +1,1 @@
-{"name": "Sable Agent", "short_name": "Sable", "start_url": ".", "display": "standalone", "background_color": "#ffffff", "theme_color": "#ffffff", "icons": []}
+{"name":"Sable Agent","short_name":"Sable","start_url":".","display":"standalone","background_color":"#050505","theme_color":"#000000","icons":[{"src":"/sable-avatar.jpg?v=20261214-avatar2","sizes":"512x512","type":"image/jpeg"}]}

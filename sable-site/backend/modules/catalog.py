@@ -40,7 +40,7 @@ from . import db, providers, powertools, prefs as prefs_mod
 from .security import safe_urlopen
 
 TTL = 6 * 3600
-VERSION = 4  # v4: +curated reputable hosts, avatar/thinking/selected in search
+VERSION = 5  # v5: company picture (logo key) per model; none -> Sable avatar
 _cache = {"at": 0, "data": None}
 _build_lock = threading.Lock()
 _refreshing = False
@@ -119,12 +119,12 @@ COMPANY = {  # company key -> (display, glyph, gradient) drawn in our code
  "google": ("Google", "✦", "linear-gradient(135deg,#4796e3,#9177c7 55%,#d96570)"),
  "gemini": ("Google", "✦", "linear-gradient(135deg,#4796e3,#9177c7 55%,#d96570)"),
  "groq": ("Groq", "⚡", "linear-gradient(135deg,#f55036,#b83a1f)"),
- "deepseek": ("DeepSeek", "🐋", "linear-gradient(135deg,#4d6bfe,#2f4bd7)"),
+ "deepseek": ("DeepSeek", "D", "linear-gradient(135deg,#4d6bfe,#2f4bd7)"),
  "mistral": ("Mistral AI", "M", "linear-gradient(135deg,#ff7000,#e63900)"),
  "mistralai": ("Mistral AI", "M", "linear-gradient(135deg,#ff7000,#e63900)"),
  "openrouter": ("OpenRouter", "◈", "linear-gradient(135deg,#6467f2,#3b3fd1)"),
- "ollama": ("Ollama", "🦙", "linear-gradient(135deg,#3a3f4a,#14161b)"),
- "ollama-cloud": ("Ollama Cloud", "🦙", "linear-gradient(135deg,#3a3f4a,#14161b)"),
+ "ollama": ("Ollama", "O", "linear-gradient(135deg,#3a3f4a,#14161b)"),
+ "ollama-cloud": ("Ollama Cloud", "O", "linear-gradient(135deg,#3a3f4a,#14161b)"),
  "colab": ("Google Colab", "▷", "linear-gradient(135deg,#f9ab00,#e8710a)"),
  "meta": ("Meta", "∞", "linear-gradient(135deg,#0082fb,#0064d1)"),
  "meta-llama": ("Meta", "∞", "linear-gradient(135deg,#0082fb,#0064d1)"),
@@ -140,7 +140,7 @@ COMPANY = {  # company key -> (display, glyph, gradient) drawn in our code
  "z-ai": ("Z.ai", "Z", "linear-gradient(135deg,#3859ff,#1e2fb8)"),
  "minimax": ("MiniMax", "M", "linear-gradient(135deg,#e63b2e,#a81f14)"),
  "minimaxai": ("MiniMax", "M", "linear-gradient(135deg,#e63b2e,#a81f14)"),
- "huggingface": ("Hugging Face", "🤗", "linear-gradient(135deg,#ffcc4d,#e8930c)"),
+ "huggingface": ("Hugging Face", "H", "linear-gradient(135deg,#ffcc4d,#e8930c)"),
  "fireworks-ai": ("Fireworks AI", "✸", "linear-gradient(135deg,#7c3aed,#4c1d95)"),
  "sambanova": ("SambaNova", "S", "linear-gradient(135deg,#e31837,#8f0f22)"),
  "siliconflow": ("SiliconFlow", "Si", "linear-gradient(135deg,#0ea5e9,#075985)"),
@@ -178,7 +178,7 @@ COMPANY = {  # company key -> (display, glyph, gradient) drawn in our code
  "modular": ("Modular", "M", "linear-gradient(135deg,#0ea5e9,#075985)"),
  "tenstorrent": ("Tenstorrent", "T", "linear-gradient(135deg,#7c3aed,#3b1470)"),
  "hetzner": ("Hetzner", "H", "linear-gradient(135deg,#d50c2d,#7a061a)"),
- "sakana": ("Sakana AI", "🐟", "linear-gradient(135deg,#f59e0b,#92400e)"),
+ "sakana": ("Sakana AI", "S", "linear-gradient(135deg,#f59e0b,#92400e)"),
  "reflection": ("Reflection", "R", "linear-gradient(135deg,#334155,#0f172a)"),
  "tencent-tokenhub": ("Tencent", "T", "linear-gradient(135deg,#0052d9,#002a73)"),
  "moonshotai-cn": ("Moonshot AI", "☾", "linear-gradient(135deg,#1a1a2e,#16213e)"),
@@ -193,12 +193,17 @@ _PALETTE = ["linear-gradient(135deg,#5b6472,#2c313a)",
             "linear-gradient(135deg,#f59e0b,#92400e)"]
 
 def _badge(company_key, display=None):
+    """Company picture fields: known companies get a logo key the UI draws
+    as an original SVG picture in our code; unknown companies get
+    logo=None and the UI shows our Sable avatar instead."""
     if company_key in COMPANY:
         name, glyph, bg = COMPANY[company_key]
-        return {"company": display or name, "glyph": glyph, "bg": bg}
+        return {"company": display or name, "glyph": glyph, "bg": bg,
+                "company_key": company_key, "logo": company_key}
     name = display or company_key.replace("-", " ").title()
     return {"company": name, "glyph": (name[:1] or "?").upper(),
-            "bg": _PALETTE[sum(company_key.encode()) % len(_PALETTE)]}
+            "bg": _PALETTE[sum(company_key.encode()) % len(_PALETTE)],
+            "company_key": company_key, "logo": None}
 
 def _score(m):
     """Browse order: strong first (reasoning/tools/context), deprecated last."""
@@ -541,7 +546,8 @@ def search(user, qs):
         # Answer avatar + thinking mark, drawn by the UI from these fields
         # (our glyph/gradient, no copied logo files).
         row["avatar"] = {"company": i["company"], "glyph": i["glyph"],
-                         "bg": i["bg"]}
+                         "bg": i["bg"], "logo": i.get("logo"),
+                         "company_key": i.get("company_key")}
         row["thinking"] = {"supported": bool(i.get("reasoning")),
                            "label_ar": "يفكّر" if i.get("reasoning") else "",
                            "label_en": "Thinks" if i.get("reasoning") else ""}
@@ -603,7 +609,9 @@ def select(user, body):
             "activated": chat_ready, "chat_ready": chat_ready,
             "avatar": {"company": company,
                        "glyph": entry["glyph"] if entry else "?",
-                       "bg": entry["bg"] if entry else ""},
+                       "bg": entry["bg"] if entry else "",
+                       "logo": entry.get("logo") if entry else None,
+                       "company_key": entry.get("company_key") if entry else None},
             "thinking": {"supported": bool(entry and entry.get("reasoning")),
                          "label_ar": "يفكّر" if entry and entry.get("reasoning") else "",
                          "label_en": "Thinks" if entry and entry.get("reasoning") else ""},

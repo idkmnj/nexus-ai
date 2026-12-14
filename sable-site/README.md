@@ -1,3 +1,121 @@
+# Sable Agent — وكيل ذكاء اصطناعي بالمتصفح
+
+**Sable Agent © 2026 Rahaf (Redz). All Rights Reserved.**
+صانعه: **Rahaf** — تطبيق وكيل ذكاء اصطناعي يعمل من المتصفح على الهاتف والحاسوب، بلا APK وبلا تثبيت معقّد.
+
+> **Sable** is a browser-based AI agent system created by **Rahaf (Redz)**.
+> It runs on phone and desktop browsers — no APK, no heavy install.
+> Think of it as a Hermes-Agent-class system, designed to be broader and
+> stronger as a complete system: a 9-agent team, a large skills/tools
+> catalog, 1,000+ selectable models, an Arabic voice call, your own API
+> key, and local engines (Ollama / Colab) — all behind a hardened,
+> approval-gated security layer. See `docs/SABLE-VS-HERMES-BENCHMARK.md`
+> for the comparison notes.
+
+## ⬇️ التنزيل المباشر / Direct download
+
+- **أرشيف ZIP مباشر (المستودع كاملاً، والتطبيق داخل مجلد `sable-site/`):**
+  https://github.com/idkmnj/nexus-ai/archive/refs/heads/main.zip
+- **مجلد التطبيق على GitHub:**
+  https://github.com/idkmnj/nexus-ai/tree/main/sable-site
+- **تنزيل مجلد `sable-site` فقط (sparse checkout):**
+
+  ```bash
+  git clone --filter=blob:none --sparse https://github.com/idkmnj/nexus-ai.git
+  cd nexus-ai && git sparse-checkout set sable-site && cd sable-site
+  ```
+
+## شنو يسوي Sable؟ / What does Sable do?
+
+- **9 وكلاء يشتغلون كفريق** — خط أنابيب وكلاء (تخطيط، تنفيذ، مراجعة، إصلاح)
+  يشتغل فعلياً على المهمة ويراجع شغله قبل ما يسلّم، مو وكيل واحد يرد وخلاص.
+  *A real 9-agent pipeline that plans, executes, reviews and fixes.*
+- **مهارات وأدوات** — كتالوج مهارات وأدوات GitHub مربوطة بالمحادثة
+  (برمجة، بيانات، أمان، تصميم، وسائط، مستندات…)، كل تشغيل بموافقة
+  صريحة مرة واحدة، وحد أقصى 3 مهارات نظيفة للمهمة.
+  *Skills + GitHub tools catalog, explicit one-time approval per run.*
+- **أكثر من ألف نموذج** — كتالوج حي فيه أكثر من 1,000 نموذج قوي قابل
+  للاختيار عبر عشرات المزودين (لقطة 2026-12-14: 1,527 مدخلاً، منها
+  1,162 نموذجاً قوياً يفكّر ويدعم الأدوات بسياق ≥128K؛ العدد يتغير مع
+  المصادر). بحث سريع وشارات شركة وسياق وسعر منشور.
+  *1,000+ strong models across dozens of providers, searchable catalog.*
+- **مكالمة صوتية عربية/عراقية** — تتكلم وياه ويرد عليك صوتاً حسب كلامك
+  وموضوعك، بوجه/أفاتار متحرك. *Arabic/Iraqi voice call with animated avatar.*
+- **API بمفتاحك أنت** — ما فيه أي مفتاح مزروع بالتطبيق أبداً. كل مستخدم
+  يدخل مفتاحه وقت الاستخدام، يُحفظ مشفراً بجلسة/خزنة معزولة، ولا يُطبع
+  بالسجلات ولا يُشارك. يدعم أي مزود متوافق مع OpenAI (`/v1`) مع
+  Endpoints وHeaders وParameters مخصصة بالكامل.
+  *Bring your own API key — encrypted, isolated, never planted or logged.*
+- **محركات محلية Ollama / Colab** — شغّله على نموذج محلي عبر Ollama، أو
+  اربط جلسة Colab (مثل Qwen3-14B على T4) برابطها وتوكنها، مع تبديل
+  تلقائي للمحرك المتاح وتنبيه بالحالة إذا انطفأت الجلسة.
+  *Local Ollama models or a Colab GPU session, with engine failover.*
+- **حماية جدية** — تسجيل دخول مطلوب بالنشر السحابي، عزل كامل بين
+  المستخدمين، تشفير المفاتيح والبيانات عند الحفظ، حماية SSRF على كل
+  اتصال خارجي، حدود معدل لا تُتجاوز بتدوير الهوية، CSP/CSRF، بوابة
+  موافقة ظاهرة قبل أي إجراء حساس أو إرسال خارجي، ورفض افتراضي لما
+  لم يُعلن. *Hardened: auth, per-user isolation, encrypted vault, SSRF
+  guard, rate limits, CSP/CSRF, visible approval gates, deny-by-default.*
+- **عربي/إنجليزي** — واجهة ثنائية اللغة مع RTL/LTR، افتراضي عربي عراقي.
+  *Bilingual EN/AR UI with RTL support.*
+
+## التشغيل / Run it
+
+المتطلبات: Python 3.12 فقط (المكتبة القياسية، بلا تبعيات خارجية).
+
+```bash
+cd sable-site
+python3 backend/server.py --port 8765
+# افتح المتصفح على: http://127.0.0.1:8765
+```
+
+أول مرة: أنشئ حسابك، اختر نموذجاً من الكتالوج، والصق مفتاح API مالك
+بالحقل الآمن — أو اربط Ollama محلياً (`OLLAMA_HOST=http://127.0.0.1:11434`)
+أو جلسة Colab من الإعدادات. بلا مفتاح يشتغل بوضع محلي محدود.
+
+**Docker / Railway:**
+
+```bash
+docker build -t sable .
+docker run -p 8765:8765 sable
+```
+
+صورة Docker تفعّل `SABLE_REQUIRE_AUTH=1` تلقائياً (دخول إجباري وحماية
+SSRF كاملة)؛ على Railway يكفي نشر هذا المجلد وسيأخذ `PORT` وHTTPS منه.
+متغيرات البيئة موثقة في `backend/.env.example` — ولا تضع فيها مفتاح
+API أبداً؛ المفاتيح تُدخل من الواجهة فقط.
+
+**أدوات GitHub المحلية (اختياري):** الثنائيات لا تُشحن بالمستودع؛
+ثبّتها محلياً بمثبّت مثبّت الهاشات:
+
+```bash
+python3 tools/install_github_tools.py
+```
+
+## بنية المشروع / Layout
+
+| المجلد | شنو فيه |
+|---|---|
+| `frontend/` | واجهة المتصفح (هاتف + حاسوب، PWA) |
+| `backend/` | الخادم Python stdlib + وحدات الوكلاء/المهارات/الأمان |
+| `docs/` | التوثيق والتقارير (معمارية، أمان، مقارنة Hermes…) |
+| `tools/` | مثبّت أدوات GitHub وبياناتها الوصفية ورخصها (بلا ثنائيات) |
+| `training/` | تدريب الموجّه الصغير وسكربتات Colab |
+
+## الأمان والخصوصية / Security & privacy
+
+- لا مفاتيح ولا بيانات مستخدمين ولا قواعد بيانات داخل هذا المستودع —
+  `data/` و`.env` والأسرار مستثناة بـ`.gitignore`/`.dockerignore`،
+  والحزمة مفحوصة قبل النشر.
+- كل إجراء حساس أو إرسال خارجي يحتاج موافقتك الظاهرة؛ لا جمع خفي
+  ولا إرسال صامت.
+- الترخيص: Sable Agent © 2026 Rahaf (Redz). All Rights Reserved.
+  أي مكوّنات أصلية مفتوحة المصدر تبقى برخصها وإشعارات حقوقها كما هي.
+
+---
+
+## ملاحظات تقنية وسجل الدفعات / Technical notes & batch log
+
 # Sable Agent — Browser Site
 
 Sable Agent © 2026 Redz. All Rights Reserved.

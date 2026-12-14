@@ -14,3 +14,8 @@ tools/github-batch*/downloads/
 tools/github-batch*/voices/
 tools/integrations/node_modules/
 tools/integrations/wheels/
+
+.batch3-live-data/
+.batch3-live.log
+*.log
+docs/assets/

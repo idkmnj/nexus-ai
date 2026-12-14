@@ -447,10 +447,15 @@ def _locale_tz(user, body):
     tz = i18n.normalize_timezone(body.get("timezone") or p.get("timezone"))
     return locale, tz
 
+_EMOJI_RE = re.compile("[\U0001F000-\U0001FAFF\u2600-\u27BF\uFE0F]")
+def strip_emojis(text):
+    """User order: no emojis in replies, ever."""
+    return re.sub(r" {2,}", " ", _EMOJI_RE.sub("", text or "")).strip()
+
 def _self_check(reply, tool_results):
     """Verify before delivery: non-empty, no secret-shaped text leaks,
     tool errors surfaced. Returns (clean_reply, review_dict)."""
-    clean = redact(reply or "", limit=100000)
+    clean = strip_emojis(redact(reply or "", limit=100000))
     checks = {"non_empty": bool(clean.strip()),
               "secrets_redacted": "[REDACTED]" in clean,
               "tools_ok": all(r.get("status") != "error" for r in tool_results)}
@@ -568,7 +573,7 @@ def chat(user, workspace: Path, body):
     progress = [{"event": "plan_ready", "steps": len(plan)}]
     tool_results = _tools(user, workspace, message, body, progress)
     chosen_skills = skills.select_for_task(user, message, limit=3)
-    system = agent["system_prompt"]
+    system = agent["system_prompt"] + "\nNever use emojis anywhere in your reply."
     if "MATH PROTOCOL" not in system:
         system += "\n\n" + MATH_PROTOCOL
     if body.get("voice_call"):

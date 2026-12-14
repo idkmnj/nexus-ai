@@ -89,3 +89,15 @@ CREATE INDEX IF NOT EXISTS idx_tasks_user ON runtime_tasks(user_id,id DESC);
 CREATE TABLE IF NOT EXISTS user_keys(
  user_id TEXT PRIMARY KEY, wrapped_dek TEXT NOT NULL,
  created_at TEXT NOT NULL, rotated_at TEXT NOT NULL DEFAULT '');
+
+-- Saved conversations (per-user isolated; guest identity persists by cookie)
+CREATE TABLE IF NOT EXISTS conversations(
+ id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL,
+ title TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_conversations_user ON conversations(user_id,updated_at DESC,id DESC);
+CREATE TABLE IF NOT EXISTS conversation_messages(
+ id INTEGER PRIMARY KEY AUTOINCREMENT, conversation_id INTEGER NOT NULL
+   REFERENCES conversations(id) ON DELETE CASCADE,
+ user_id TEXT NOT NULL, role TEXT NOT NULL, content TEXT NOT NULL,
+ who TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_conv_msgs ON conversation_messages(conversation_id,id);

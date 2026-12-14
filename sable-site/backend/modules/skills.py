@@ -353,6 +353,23 @@ _SYNONYMS = {
     "تدقيق": ["audit", "guidelines", "accessibility"], "تباين": ["contrast", "accessibility"],
     "identity": ["هوية", "brand"], "brand": ["هوية", "شعار"], "motion": ["حركة"],
     "animation": ["حركة", "gsap"], "theme": ["ثيم", "هوية"], "gsap": ["حركة", "motion"],
+    # Power pack (power_skills.py): distinctive Arabic terms -> the English
+    # name-parts/keywords of the intended skill, so Arabic requests rank it
+    # above generic matches (e.g. بيانات -> database).
+    "خوارزميات": ["algorithms", "complexity"], "خوارزمية": ["algorithms", "complexity"],
+    "تفاوض": ["negotiation", "batna"], "إنتاجية": ["productivity", "blocking"],
+    "كوارث": ["disaster", "preparedness"], "كارثة": ["disaster", "preparedness"],
+    "بلاغة": ["rhetoric", "balagha"], "عروض": ["prosody", "poetry"],
+    "سيناريو": ["screenwriting", "dialogue"], "حوكمة": ["governance", "board"],
+    "مشتريات": ["procurement", "vendor"], "عقار": ["estate", "rental"],
+    "تأمين": ["insurance", "deductible"], "ضريبة": ["tax", "withholding"],
+    "خصوصية": ["privacy", "consent"], "تهديدات": ["threat", "modeling"],
+    "تزامن": ["concurrency", "async"], "تبعيات": ["dependency", "audit"],
+    "استرجاع": ["retrieval", "rag"], "تنبؤ": ["forecasting", "series"],
+    "توصية": ["recommender", "ranking"], "مصفوفات": ["matrix", "eigenvalues"],
+    "إنتروبيا": ["entropy", "thermodynamics"], "موائع": ["fluid", "bernoulli"],
+    "تسعير": ["pricing", "value"], "منهج": ["curriculum", "outcomes"],
+    "امتحان": ["exam", "preparation"], "مفردات": ["vocabulary", "acquisition"],
 }
 
 def _request_words(text):

@@ -622,6 +622,7 @@ CATALOG = [
 from .domain_skills import DOMAIN_CATALOG as _DOMAIN_CATALOG
 from .creative_tools import CREATIVE_CATALOG as _CREATIVE_CATALOG
 from .society_tools import SOCIETY_CATALOG as _SOCIETY_CATALOG
+from .power_skills import POWER_CATALOG as _POWER_CATALOG
 
 def _merge_catalogs(*catalogs):
     """First registration wins, deterministically, across ALL packs.
@@ -643,7 +644,7 @@ def _merge_catalogs(*catalogs):
     return merged
 
 CATALOG = _merge_catalogs(CATALOG, _DOMAIN_CATALOG, _CREATIVE_CATALOG,
-                          _SOCIETY_CATALOG)
+                          _SOCIETY_CATALOG, _POWER_CATALOG)
 
 BY_NAME = {item["name"]: item for item in CATALOG}
 

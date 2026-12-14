@@ -26,13 +26,18 @@ DEFAULTS = {
  "call_personality": "playful",  # playful | calm | strict
  "default_provider": "",
  "default_model": "",
+ "voice": "girl",                # girl (agreed) | boy
+ "phone_voice": True,            # narrate phone-control steps aloud
+ "restore_last": True,           # reopen last saved conversation
+ "show_thinking": True,          # live thinking state row
 }
 _RANGES = {"max_tokens": (64, 32000), "daily_token_cap": (1000, 100_000_000),
            "temperature": (0.0, 2.0)}
 _CHOICES = {"api_mode": {"limited", "unlimited"},
             "routing": {"api_first", "colab_first", "local_only"},
             "approvals": {"sensitive", "always"},
-            "call_personality": {"playful", "calm", "strict"}}
+            "call_personality": {"playful", "calm", "strict"},
+            "voice": {"girl", "boy"}}
 
 def get(user):
     hit = _cache.get(user)
@@ -71,6 +76,8 @@ def save(user, body):
             v = str(v)
         elif k in ("default_provider", "default_model"):
             v = str(v)[:80]
+        elif k in ("phone_voice", "restore_last", "show_thinking"):
+            v = bool(v)
         prefs[k] = v
     db.execute("INSERT INTO settings(user_id,key,value) VALUES(?,?,?) "
                "ON CONFLICT(user_id,key) DO UPDATE SET value=excluded.value",

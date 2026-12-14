@@ -186,7 +186,8 @@ def prune_expired(force=False):
             for table in ("memory_items", "skills", "custom_agents",
                           "settings", "providers", "mcp_servers",
                           "connectors", "schedules", "runtime_tasks", "approvals",
-                          "android_devices", "external_skill_activations"):
+                          "android_devices", "external_skill_activations",
+                          "conversation_messages", "conversations"):
                 try:
                     db.execute(f"DELETE FROM {table} WHERE user_id=?", (uid,))
                 except Exception:

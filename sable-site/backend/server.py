@@ -24,7 +24,7 @@ from modules import terminal as terminal_mod, files as files_mod, connectors, ru
 from modules import permissions, hooks, checkpoints, project, extras, training, auth, intelligence, powertools, prefs, catalog, codesearch, doctor, i18n, global_api, sable_next, math_tools, agent_prompts, research_pack, github_batch1, github_batch2, github_batch3, github_batches4567, github_tools, prompt_chat, openmotion, n8n_workflows, integrations
 from modules.chat import chat as chat_fn
 from modules.pipeline import run_pipeline, ROLES as PIPELINE_ROLES
-from modules import agent_brain, agent_intel
+from modules import agent_brain, agent_intel, conversations
 
 BASE = Path(__file__).resolve().parent
 DATA_DIR = Path(os.environ.get("SABLE_DATA_DIR", BASE / "data"))
@@ -627,6 +627,26 @@ class Handler(BaseHTTPRequestHandler):
                                         "fixed_safety": prefs.fixed_safety(),
                                         "guest": user.startswith("g_")})
             if method == "POST": return self._send(200, prefs.save(user, body))
+        if rest and rest[0] == "conversations":
+            try:
+                if rest == ["conversations"] and method == "GET":
+                    return self._send(200, conversations.list_conversations(user, qs.get("limit", 50)))
+                if rest == ["conversations"] and method == "POST":
+                    return self._send(201, conversations.create(user, body))
+                if rest == ["conversations", "all"] and method == "DELETE":
+                    return self._send(200, conversations.delete_all(user))
+                if len(rest) == 2 and rest[1].isdigit():
+                    if method == "GET": return self._send(200, conversations.get(user, rest[1]))
+                    if method == "DELETE": return self._send(200, conversations.delete(user, rest[1]))
+                if len(rest) == 3 and rest[1].isdigit() and rest[2] == "messages" and method == "POST":
+                    return self._send(201, conversations.append(user, rest[1], body))
+            except KeyError:
+                return self._err(404, "conversation_not_found", "المحادثة غير موجودة أو ليست لك.")
+            except PermissionError as e:
+                return self._err(403, "conversation_quota", str(e))
+            except ValueError as e:
+                return self._err(400, "bad_request", str(e))
+            return self._err(404, "not_found", "conversations route not found")
         if rest == ["chat"] and method == "POST":
             return self._send(200, chat_fn(user, user_workspace(user), body))
         if rest == ["chat", "stream"] and method == "POST":

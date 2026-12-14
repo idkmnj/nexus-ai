@@ -67,7 +67,7 @@ let rec=null,speaking=false;
 $("voice").onclick=()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 if(!SR){$("voiceState").textContent="المتصفح لا يدعم التعرف الصوتي هنا";return}
 if(rec){rec.stop();rec=null;$("voiceState").textContent="";return}
-rec=new SR();rec.lang="ar-IQ";rec.interimResults=true;$("voiceState").textContent="🎙 يسمع… اضغط للإيقاف";
+rec=new SR();rec.lang="ar-IQ";rec.interimResults=true;$("voiceState").textContent="يسمع… اضغط للإيقاف";
 rec.onresult=e=>{const t=[...e.results].map(r=>r[0].transcript).join("");$("input").value=t;
 if(e.results[e.results.length-1].isFinal){rec.stop();rec=null;$("send").click()}};
 rec.onerror=e=>{$("voiceState").textContent="خطأ صوت: "+e.error;rec=null};rec.start()};

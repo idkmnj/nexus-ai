@@ -171,7 +171,7 @@ class TestAutoLinkAndAvatar(unittest.TestCase):
         self.assertTrue(avatar.is_file())
         self.assertEqual(
             hashlib.sha256(avatar.read_bytes()).hexdigest(),
-            "eab62ce11bed90427c6ff03af377dff1b6c6c84251376063ed5135f22df6d588")
+            "61d7888dbd2e1a3c1337ae6f10d91c5121c36fa880fa62bc7f4cc5fcbd76dc33")
         # white site + Arabic-only call + voice gender unchanged
         self.assertIn("--bg:#ffffff", html)
         self.assertIn("sable-voice-gender", html)
