@@ -1,0 +1,185 @@
+{
+  "model": "tiny agent-router (logistic regression, hashed n-grams)",
+  "config": {
+    "dim": 16384,
+    "idf": true,
+    "lr": 0.6,
+    "l2": 0.0001,
+    "selection": "grouped 4-fold CV on train templates: 0.754 vs 0.715 for dim=4096/no-IDF"
+  },
+  "labels": [
+    "planner",
+    "python-developer",
+    "web-researcher",
+    "code-reviewer",
+    "file-manager",
+    "android-assistant",
+    "general-assistant",
+    "training",
+    "github-tools"
+  ],
+  "train_n": 312,
+  "heldout_n": 160,
+  "epochs": 60,
+  "train_seconds": 9.284,
+  "history": [
+    {
+      "epoch": 1,
+      "loss": 2.0365,
+      "train_accuracy": 0.266
+    },
+    {
+      "epoch": 11,
+      "loss": 0.1344,
+      "train_accuracy": 1.0
+    },
+    {
+      "epoch": 21,
+      "loss": 0.0765,
+      "train_accuracy": 1.0
+    },
+    {
+      "epoch": 31,
+      "loss": 0.0581,
+      "train_accuracy": 1.0
+    },
+    {
+      "epoch": 41,
+      "loss": 0.0489,
+      "train_accuracy": 1.0
+    },
+    {
+      "epoch": 51,
+      "loss": 0.0432,
+      "train_accuracy": 1.0
+    },
+    {
+      "epoch": 60,
+      "loss": 0.0397,
+      "train_accuracy": 1.0
+    }
+  ],
+  "train_accuracy": 1.0,
+  "heldout": {
+    "n": 160,
+    "accuracy": 0.525,
+    "accuracy_ci95": [
+      0.4479,
+      0.6009
+    ],
+    "majority_baseline_accuracy": 0.2,
+    "macro_f1": 0.5312,
+    "per_label": {
+      "android-assistant": {
+        "precision": 1.0,
+        "recall": 0.5,
+        "f1": 0.6667,
+        "support": 16
+      },
+      "code-reviewer": {
+        "precision": 1.0,
+        "recall": 0.5,
+        "f1": 0.6667,
+        "support": 16
+      },
+      "file-manager": {
+        "precision": 1.0,
+        "recall": 0.25,
+        "f1": 0.4,
+        "support": 16
+      },
+      "general-assistant": {
+        "precision": 0.3529,
+        "recall": 0.375,
+        "f1": 0.3636,
+        "support": 16
+      },
+      "github-tools": {
+        "precision": 0.3556,
+        "recall": 1.0,
+        "f1": 0.5246,
+        "support": 32
+      },
+      "planner": {
+        "precision": 0.3636,
+        "recall": 0.25,
+        "f1": 0.2963,
+        "support": 16
+      },
+      "python-developer": {
+        "precision": 1.0,
+        "recall": 0.5,
+        "f1": 0.6667,
+        "support": 16
+      },
+      "training": {
+        "precision": 1.0,
+        "recall": 0.5625,
+        "f1": 0.72,
+        "support": 16
+      },
+      "web-researcher": {
+        "precision": 1.0,
+        "recall": 0.3125,
+        "f1": 0.4762,
+        "support": 16
+      }
+    },
+    "confusion": {
+      "planner": {
+        "github-tools": 11,
+        "general-assistant": 1,
+        "planner": 4
+      },
+      "python-developer": {
+        "general-assistant": 2,
+        "github-tools": 6,
+        "python-developer": 8
+      },
+      "web-researcher": {
+        "web-researcher": 5,
+        "general-assistant": 6,
+        "github-tools": 5
+      },
+      "code-reviewer": {
+        "github-tools": 8,
+        "code-reviewer": 8
+      },
+      "file-manager": {
+        "planner": 5,
+        "github-tools": 5,
+        "general-assistant": 2,
+        "file-manager": 4
+      },
+      "android-assistant": {
+        "android-assistant": 8,
+        "github-tools": 6,
+        "planner": 2
+      },
+      "general-assistant": {
+        "github-tools": 10,
+        "general-assistant": 6
+      },
+      "training": {
+        "training": 9,
+        "github-tools": 7
+      },
+      "github-tools": {
+        "github-tools": 32
+      }
+    }
+  },
+  "before_after": {
+    "untrained_heldout_accuracy": 0.1,
+    "majority_baseline_accuracy": 0.2,
+    "trained_heldout_accuracy": 0.525,
+    "trained_accuracy_ci95": [
+      0.4479,
+      0.6009
+    ],
+    "gain_over_untrained": 0.425,
+    "gain_over_majority": 0.325
+  },
+  "data_provenance": "hand-written Sable seed; held-out = unseen phrasings + unseen topics",
+  "honesty": "هذا نموذج تصنيف صغير حقيقي (توجيه للوكيل المناسب) وليس LLM؛ يثبت خط البيانات/التدريب/التقييم محلياً. تدريب LLM الفعلي بسكربت Colab."
+}
