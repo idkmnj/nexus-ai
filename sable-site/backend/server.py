@@ -399,7 +399,9 @@ class Handler(BaseHTTPRequestHandler):
             # up to 16MB per request (body-before-auth audit finding).
             sensitive = method in ("POST", "PUT", "DELETE")
             require_auth = os.environ.get("SABLE_REQUIRE_AUTH") == "1"
-            if path.startswith("/api/auth/") and method == "POST":
+            if path.startswith("/api/auth/") and method == "POST" and path != "/api/auth/logout":
+                # Logout is authenticated and must always work, even
+                # while login attempts are rate-limited (attack case).
                 bucket = "auth"
             elif machine_route:
                 bucket = "machine"
