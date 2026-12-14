@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>إعلان Sable</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#ffffff;
+color:#111111;font-family:system-ui,sans-serif;
+display:grid;place-items:center;min-height:100vh}
+.stage{position:relative;width:min(100vw,540px);aspect-ratio:540/960;
+overflow:hidden;background:#ffffff}
+.shot{position:absolute;inset:0;display:flex;flex-direction:column;
+align-items:center;justify-content:center;gap:14px;text-align:center;
+padding:8%;opacity:0}
+.num{color:#2563eb;font-weight:800;letter-spacing:.2em}
+h2{font-size:clamp(28px,7vw,56px);margin:0;line-height:1.25}
+p{font-size:clamp(18px,4vw,30px);margin:0;opacity:.85}
+small{opacity:.6} .bar{position:absolute;left:0;bottom:0;height:6px;
+background:#2563eb;animation:bar 4.0s linear infinite}
+@keyframes bar{from{width:0}to{width:100%}}
+@keyframes shot1{0%,0.00%{opacity:0;transform:translateY(24px) scale(.98)}3.00%,34.50%{opacity:1;transform:none}37.50%,100%{opacity:0}}.s1{animation:shot1 4.0s linear infinite}@keyframes shot2{0%,37.50%{opacity:0;transform:translateY(24px) scale(.98)}40.50%,72.00%{opacity:1;transform:none}75.00%,100%{opacity:0}}.s2{animation:shot2 4.0s linear infinite}@keyframes shot3{0%,75.00%{opacity:0;transform:translateY(24px) scale(.98)}78.00%,97.00%{opacity:1;transform:none}100.00%,100%{opacity:0}}.s3{animation:shot3 4.0s linear infinite}
+</style></head><body><main class="stage"><section class="shot s1"><div class="num">01</div><h2>الافتتاح</h2><p>Sable يصنع الموشن</p><small>شعار على أبيض</small></section><section class="shot s2"><div class="num">02</div><h2>القيمة</h2><p>خطة لقطات قابلة للتحرير</p></section><section class="shot s3"><div class="num">03</div><h2>الخاتمة</h2><p>رندر محلي بلا مفاتيح</p></section>
+<div class="bar"></div></main></body></html>
