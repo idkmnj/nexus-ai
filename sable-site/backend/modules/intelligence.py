@@ -6,7 +6,7 @@ from pathlib import Path
 
 from . import db, memory
 from .curated import CATALOG
-from .security import safe_path
+from .security import safe_path, run_capped
 
 VENV = Path(os.environ.get(
     "SABLE_INTELLIGENCE_VENV",
@@ -48,19 +48,22 @@ def _run_runner(operation, payload, timeout=30):
             "curated intelligence venv is not installed; expected "
             f"{python} (set SABLE_INTELLIGENCE_VENV)"
         )
-    proc = subprocess.run(
-        [str(python), str(RUNNER)],
-        input=json.dumps({"operation": operation, **payload}, ensure_ascii=False),
-        capture_output=True,
-        text=True,
-        timeout=timeout,
-        env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "HYPOTHESIS_STORAGE_DIRECTORY": "/tmp/sable-hypothesis"},
-    )
+    # Scrubbed env: the runner may import workspace code (property_test),
+    # so it must never inherit server secrets/API keys from os.environ.
+    env = {k: os.environ[k] for k in ("PATH", "LANG", "LC_ALL", "SYSTEMROOT")
+           if k in os.environ}
+    env.update(PYTHONDONTWRITEBYTECODE="1",
+               HYPOTHESIS_STORAGE_DIRECTORY="/tmp/sable-hypothesis",
+               HOME="/tmp")
+    rc, out, _ = run_capped(
+        [str(python), str(RUNNER)], timeout=timeout, cap=4 * 1024 * 1024,
+        env=env, cpu_seconds=max(30, timeout), merge_stderr=False, mem_mb=2048,
+        input_text=json.dumps({"operation": operation, **payload}, ensure_ascii=False))
     try:
-        result = json.loads(proc.stdout or "{}")
+        result = json.loads(out or "{}")
     except json.JSONDecodeError:
-        result = {"error": (proc.stdout + proc.stderr)[:500]}
-    if proc.returncode != 0:
+        result = {"error": out[:500]}
+    if rc != 0:
         raise ValueError(result.get("error") or "curated tool failed")
     return result
 
@@ -72,15 +75,13 @@ def ruff_check(user, workspace, relative_path):
     binary = VENV / "bin" / "ruff"
     if not binary.is_file():
         raise FileNotFoundError("Ruff is not installed in the curated intelligence venv")
-    proc = subprocess.run(
+    env = {k: os.environ[k] for k in ("PATH", "LANG", "LC_ALL") if k in os.environ}
+    rc, out, _ = run_capped(
         [str(binary), "check", "--output-format", "json", "--select", "E,F,B,S", str(target)],
-        capture_output=True,
-        text=True,
-        timeout=30,
-        cwd=str(workspace),
-    )
+        timeout=30, cwd=str(workspace), env=env, cap=2 * 1024 * 1024,
+        merge_stderr=False)
     try:
-        findings = json.loads(proc.stdout or "[]")
+        findings = json.loads(out or "[]")
     except json.JSONDecodeError:
         findings = []
     clean = [
@@ -94,7 +95,7 @@ def ruff_check(user, workspace, relative_path):
     ]
     db.audit(user, "intelligence.ruff", f"path={relative_path} findings={len(clean)}")
     return {"tool": "ruff", "path": relative_path, "findings": clean,
-            "finding_count": len(clean), "clean": not clean, "exit_code": proc.returncode}
+            "finding_count": len(clean), "clean": not clean, "exit_code": rc}
 
 
 def extract_html(user, body):
@@ -107,7 +108,7 @@ def extract_html(user, body):
 
 
 def vector_memory_search(user, query, limit=5):
-    items = memory.list_memory(user)
+    items = memory.list_memory(user, limit=1000)
     result = _run_runner("vector_search", {"items": items, "query": query, "limit": limit})
     db.audit(user, "intelligence.sqlite_vec", f"indexed={result.get('indexed', 0)}")
     return result
@@ -126,3 +127,13 @@ def property_test(user, workspace, relative_path, function_name, kind, examples=
     db.audit(user, "intelligence.hypothesis",
              f"path={relative_path} kind={kind} status={result.get('status')}")
     return result
+
+
+def fsrs_review(body):
+    """Schedule a review card with py-fsrs (MIT) in the isolated venv."""
+    body = body or {}
+    return _run_runner("fsrs_review", {
+        "rating": body.get("rating", "good"),
+        "card": body.get("card"),
+        "when": body.get("when"),
+    })

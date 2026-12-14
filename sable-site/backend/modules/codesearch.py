@@ -60,6 +60,8 @@ def grep(workspace: Path, pattern, path=".", include="", case_sensitive=False,
         raise ValueError("pattern required")
     if len(pattern) > 500:
         raise ValueError("pattern too long (500 chars max)")
+    if re.search(r"\([^)]*[+*]\)\s*[+*{]", pattern) or "\\1" in pattern:
+        raise ValueError("nested-quantifier/backreference regex refused (ReDoS safety)")
     try:
         rx = re.compile(pattern, 0 if case_sensitive else re.IGNORECASE)
     except re.error as e:
@@ -88,7 +90,7 @@ def grep(workspace: Path, pattern, path=".", include="", case_sensitive=False,
         scanned += 1
         lines = raw.decode("utf-8", errors="replace").splitlines()
         for i, line in enumerate(lines):
-            if rx.search(line):
+            if rx.search(line[:4000]):
                 entry = {"path": rel, "line": i + 1,
                          "text": line.strip()[:MAX_LINE_CHARS]}
                 if context:

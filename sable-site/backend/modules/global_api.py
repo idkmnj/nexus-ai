@@ -35,17 +35,25 @@ def _created():
 
 def list_models(user):
     out = [dict(m, created=_created()) for m in MODELS]
+    seen = {m["id"] for m in out}
     for p in providers.list_providers(user)["configured"]:
-        if p.get("model"):
-            out.append({"id": p["model"], "object": "model", "created": _created(),
-                        "owned_by": p["type"],
-                        "description": f"User-configured provider '{p['name']}' (own key, session/encrypted)."})
-    # de-dupe by id, first wins
-    seen, deduped = set(), []
-    for m in out:
-        if m["id"] not in seen:
-            seen.add(m["id"]); deduped.append(m)
-    return {"object": "list", "data": deduped}
+        if not p.get("model"):
+            continue
+        model_id = p["model"]
+        if model_id in seen:
+            # Same model id on two providers (or colliding with the
+            # reserved sable/sable-team ids): the old de-dupe silently
+            # hid every later registration. Namespace the colliding
+            # entry as "<provider-name>::<model>" so it stays listed
+            # and selectable; chat_completions parses it back.
+            model_id = f"{p['name']}::{p['model']}"
+            if model_id in seen:
+                continue
+        seen.add(model_id)
+        out.append({"id": model_id, "object": "model", "created": _created(),
+                    "owned_by": p["type"],
+                    "description": f"User-configured provider '{p['name']}' (own key, session/encrypted)."})
+    return {"object": "list", "data": out}
 
 def get_model(user, model_id):
     for m in list_models(user)["data"]:
@@ -101,6 +109,12 @@ def chat_completions(user, workspace, body, chat_fn):
         chat_body["system_extra"] = system
     if model == "sable-team":
         chat_body["team"] = True
+    elif "::" in model:
+        # Namespaced id from list_models for a colliding model id:
+        # "<provider-name>::<model>" selects that exact provider.
+        _prov, _model = model.split("::", 1)
+        chat_body["provider"] = _prov
+        chat_body["model"] = _model
     elif model != "sable":
         chat_body["model"] = model  # provider model override (user's own config)
     for k in ("temperature", "max_tokens", "approved", "agent", "mode"):

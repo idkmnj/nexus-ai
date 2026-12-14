@@ -6,3 +6,9 @@ __pycache__/
 *.db
 *.db-shm
 *.db-wal
+backend/None
+tools/github-batch*/bin/
+tools/github-batch*/downloads/
+tools/github-batch*/voices/
+tools/integrations/node_modules/
+tools/integrations/wheels/

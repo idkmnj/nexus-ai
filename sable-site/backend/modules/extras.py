@@ -3,10 +3,42 @@ Original Sable code. Approval-gated writes; honest status when credentials absen
 import ipaddress, json, os, re, shutil, socket, subprocess, urllib.request, urllib.parse
 from pathlib import Path
 from . import db
+from .security import assert_public_url, safe_urlopen, run_capped, cloud_exec_disabled
+
+_GIT_DANGEROUS = re.compile(
+    r"(?im)^\s*\[\s*(filter|diff|merge|include|includeIf|credential|"
+    r"protocol|gpg|ssh|pager)\b"
+    r"|^\s*(sshCommand|pager|fsmonitor|hooksPath|alternateObjectDirectories|"
+    r"attributesFile|excludesFile|program|helper|driver|command|gitProxy|proxy)\s*=")
 
 def _git(ws, *args, timeout=20):
-    p = subprocess.run(["git", "-C", str(ws), *args], capture_output=True, text=True, timeout=timeout)
-    return p.returncode, (p.stdout + p.stderr).strip()[:8000]
+    # Repo-local config/hooks must never execute code on status/commit:
+    # a workspace .git/config can define filter/diff/merge drivers, gpg
+    # or ssh programs that plain `git add/diff/commit` would run as the
+    # server user. Refuse such repos outright and pin safe overrides.
+    if cloud_exec_disabled():
+        raise PermissionError("cloud_exec_disabled: git execution is disabled in cloud multi-user mode")
+    cfg = Path(ws) / ".git" / "config"
+    try:
+        text = cfg.read_text(encoding="utf-8", errors="replace") if cfg.is_file() else ""
+    except OSError:
+        text = ""
+    if _GIT_DANGEROUS.search(text):
+        raise PermissionError(
+            "git config contains execution-capable settings "
+            "(filter/diff/merge/include/credential/gpg/ssh/pager); "
+            "remove them from .git/config to use git here")
+    env = {"PATH": "/usr/local/bin:/usr/bin:/bin", "HOME": str(ws),
+           "GIT_CONFIG_NOSYSTEM": "1", "GIT_TERMINAL_PROMPT": "0"}
+    rc, out, _ = run_capped(
+        ["git", "-C", str(ws), "-c", "core.hooksPath=/dev/null",
+         "-c", "core.fsmonitor=", "-c", "core.pager=cat",
+         "-c", "diff.external=", "-c", "credential.helper=",
+         "-c", "core.sshCommand=", "-c", "commit.gpgsign=false",
+         "-c", "tag.gpgsign=false", "-c", "protocol.allow=never",
+         "-c", "protocol.ext.allow=never", *args],
+        cwd=str(ws), env=env, timeout=timeout, cap=65536)
+    return rc, out.strip()[:8000]
 
 def git_status(ws):
     if not shutil.which("git"): return {"ok": False, "status": "git_not_installed"}
@@ -42,36 +74,14 @@ def git_pr(user, ws):
             "hint": "Connect GitHub with your own token (secure entry) to open PRs; nothing is faked."}
 
 def _assert_public_url(url):
-    """SSRF guard: only http(s) to public addresses. Loopback/private/
-    link-local/reserved targets (cloud metadata, LAN, the backend itself)
-    are refused; redirects are re-checked by the opener handler below.
-    SABLE_ALLOW_PRIVATE_FETCH=1 is an explicit local-dev opt-in only."""
-    parsed = urllib.parse.urlparse(str(url))
-    if parsed.scheme not in ("http", "https") or not parsed.hostname:
-        raise ValueError("only http(s) URLs with a host")
-    if os.environ.get("SABLE_ALLOW_PRIVATE_FETCH") == "1":
-        return
-    host = parsed.hostname
-    try:
-        infos = socket.getaddrinfo(host, parsed.port or (443 if parsed.scheme == "https" else 80),
-                                   proto=socket.IPPROTO_TCP)
-    except socket.gaierror:
-        raise ValueError(f"cannot resolve host: {host}")
-    for info in infos:
-        ip = ipaddress.ip_address(info[4][0])
-        if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast:
-            raise PermissionError(f"ssrf_blocked: {host} resolves to non-public {ip}")
-
-class _GuardedRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        _assert_public_url(newurl)
-        return super().redirect_request(req, fp, code, msg, headers, newurl)
+    """SSRF guard (shared): web_fetch always refuses private targets
+    (it fetches arbitrary URLs), unless SABLE_ALLOW_PRIVATE_FETCH=1."""
+    return assert_public_url(url, block_private=True)
 
 def web_fetch(url):
     _assert_public_url(url)
     req = urllib.request.Request(url, headers={"User-Agent": "SableCode/1.0"})
-    opener = urllib.request.build_opener(_GuardedRedirect)
-    with opener.open(req, timeout=15) as r:
+    with safe_urlopen(req, timeout=15, block_private=True) as r:
         raw = r.read(300000).decode("utf-8", "ignore")
     text = re.sub(r"(?is)<(script|style).*?</\1>", " ", raw)
     text = re.sub(r"(?s)<[^>]+>", " ", text)
@@ -79,9 +89,9 @@ def web_fetch(url):
 
 def web_search(query):
     # Keyless DuckDuckGo HTML endpoint; honest error if unreachable.
-    url = "https://html.duckduckgo.com/html/?q=" + urllib.parse.quote(str(query))
+    url = "https://html.duckduckgo.com/html/?q=" + urllib.parse.quote(str(query)[:500])
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 SableCode"})
-    with urllib.request.urlopen(req, timeout=15) as r:
+    with safe_urlopen(req, timeout=15) as r:
         raw = r.read(400000).decode("utf-8", "ignore")
     results = []
     for m in re.finditer(r'class="result__a"[^>]*href="([^"]+)"[^>]*>(.*?)</a>', raw, re.S):
@@ -94,7 +104,8 @@ def compact(messages, limit_chars=6000):
     """Auto context compaction: keep head+tail, fold middle deterministically.
     Guarantees chars_after <= limit_chars (hard budget), dedupes repeats."""
     limit_chars = max(500, min(200000, int(limit_chars or 6000)))
-    msgs = [str(m.get("content", m)) if isinstance(m, dict) else str(m) for m in (messages or [])]
+    msgs = [str(m.get("content", m))[:20000] if isinstance(m, dict) else str(m)[:20000]
+            for m in (messages or [])[:1000]]
     total = sum(len(m) for m in msgs)
     if total <= limit_chars:
         return {"compacted": False, "chars": total, "messages": msgs}
@@ -121,6 +132,16 @@ def subagent_worktree(user, ws, name):
     safe = re.sub(r"[^A-Za-z0-9_-]", "-", str(name or "sub"))[:40]
     dest = ws.parent / f"{ws.name}-worktrees" / safe
     if dest.exists(): return {"ok": True, "path": str(dest), "existing": True}
+    # Disk-fill guard: refuse copying a huge workspace.
+    total, count = 0, 0
+    for root, dirs, files in os.walk(ws):
+        dirs[:] = [d for d in dirs if d not in (".git", "__pycache__")]
+        for f in files:
+            count += 1
+            try: total += os.path.getsize(os.path.join(root, f))
+            except OSError: pass
+            if count > 5000 or total > 200 * 1024 * 1024:
+                raise ValueError("workspace too large for a subagent copy (5000 files / 200MB max)")
     dest.parent.mkdir(parents=True, exist_ok=True)
     rc, out = _git(ws, "worktree", "add", str(dest), "HEAD") if (ws / ".git").exists() else (1, "")
     if rc:

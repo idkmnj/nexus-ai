@@ -147,6 +147,27 @@ def property_test(payload):
     return {"status": "passed", "tool": "hypothesis", "kind": kind, "examples": examples}
 
 
+def fsrs_review(payload):
+    """FSRS spaced-repetition scheduling (py-fsrs, MIT) in the isolated venv."""
+    from datetime import datetime, timezone
+    from fsrs import Card, Rating, Scheduler
+    ratings = {"again": Rating.Again, "hard": Rating.Hard,
+               "good": Rating.Good, "easy": Rating.Easy}
+    rating = ratings.get(str(payload.get("rating") or "good").lower())
+    if rating is None:
+        raise ValueError("rating must be again|hard|good|easy")
+    card = Card.from_dict(payload["card"]) if payload.get("card") else Card()
+    when = payload.get("when")
+    moment = (datetime.fromisoformat(str(when).replace("Z", "+00:00"))
+              if when else datetime.now(timezone.utc))
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=timezone.utc)
+    card, _log = Scheduler().review_card(card, rating, moment)
+    return {"card": card.to_dict(), "due": card.due.isoformat(),
+            "stability": card.stability, "difficulty": card.difficulty,
+            "tool": "py-fsrs", "license": "MIT"}
+
+
 def main():
     payload = json.loads(sys.stdin.read() or "{}")
     operation = payload.pop("operation", "")
@@ -154,6 +175,7 @@ def main():
         "extract_html": extract_html,
         "vector_search": vector_search,
         "property_test": property_test,
+        "fsrs_review": fsrs_review,
     }
     if operation not in operations:
         raise ValueError(f"unknown operation: {operation}")

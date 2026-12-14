@@ -33,8 +33,12 @@ python3 -m unittest tests.test_backend -v   # 16 tests, ephemeral port
 `GET /api/engine/status` returns live api/colab (not_configured|alive|dead)/
 ollama (running + models) state, the active engine, and the routing order.
 
-Keys: user-supplied only, encrypted at rest (HMAC-stream, master key file mode
-600, db mode 600) or session-only. No keys in code, config, logs, or settings.
+Keys: user-supplied only, sealed per user at rest (ChaCha20+HMAC-SHA256,
+HKDF, random per-user DEK wrapped under a master-derived KEK; master secret
+file mode 600, db mode 600) or session-only (sealed in RAM). Conversations/
+memory, connector tokens, MCP env, task payloads and device commands are
+sealed the same way. No keys/plaintext in code, config, logs, or settings.
+See docs/SECURITY.md for the design and its honest limits.
 
 ## Hermes-style capabilities, Sable identity
 - **Layered memory** (`working → episodic → semantic → procedural`, SQLite,
@@ -99,3 +103,14 @@ pending command (30-min expiry); results appear in `GET /api/android/status`.
   listing, dead-engine circuit breaker, body cap 413, SSRF-guarded web
   fetch, bounded rate limiter/static cache, context compression,
   self-check before delivery, clearer audit (request ids on denials).
+
+## Math engine + agent prompts (docs/MATH_AND_PROMPTS.md)
+Exact verified math (SymPy 1.12 BSD, lazy-loaded; stdlib fractions/decimal
+cross-checks): `GET /api/math`, `POST /api/math/run|/<op>` — solve,
+derivative, integral, limit, factor, matrix, stats, number theory, each
+with steps + independent verification. Wired into all 7 chat agents
+(`math_calc` tool), the 9-agent pipeline (Executor computes, QA re-runs
+independently), and chat arithmetic. Agent prompts are original Sable
+wording applying publicly published techniques (decomposition, planning,
+ReAct-style loops, self-consistency, reflection, self-verification) — no
+leaked/proprietary prompt text. Catalog: `GET /api/agents/prompts`.

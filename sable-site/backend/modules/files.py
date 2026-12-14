@@ -20,10 +20,16 @@ def list_or_read(workspace: Path, rel: str):
     if not p.exists(): raise FileNotFoundError(rel)
     if p.is_dir():
         entries = []
-        for child in sorted(p.iterdir(), key=lambda x: (not x.is_dir(), x.name.lower())):
+        children = []
+        for child in p.iterdir():
+            children.append(child)
+            if len(children) >= 1000:
+                break
+        for child in sorted(children, key=lambda x: (not x.is_dir(), x.name.lower())):
             entries.append({"name": child.name, "path": str(child.relative_to(workspace.resolve())),
                             "is_dir": child.is_dir(), "size": child.stat().st_size if child.is_file() else None})
-        return {"path": rel or ".", "is_dir": True, "entries": entries}
+        return {"path": rel or ".", "is_dir": True, "entries": entries,
+                "truncated": len(children) >= 1000}
     size = p.stat().st_size
     if size > MAX_BYTES:  # never load an unbounded file into memory/JSON
         return {"path": rel, "is_dir": False, "size": size, "content": None,
@@ -66,6 +72,8 @@ def edit(user, workspace: Path, rel: str, old_text: str, new_text: str,
         raise ValueError("old_text required")
     if len(str(new_text).encode()) > MAX_BYTES:
         raise ValueError("new_text too large (10MB max)")
+    if p.stat().st_size > MAX_BYTES:
+        raise ValueError("file too large to edit inline (10MB max)")
     content = p.read_text(encoding="utf-8")  # binary raises UnicodeDecodeError
     count = content.count(old_text)
     if count == 0:
