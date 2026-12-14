@@ -1,0 +1,231 @@
+{
+ "batch": "github-batch2",
+ "tools": {
+  "ruff": {
+   "repo": "astral-sh/ruff",
+   "tag": "0.17.7",
+   "asset": "ruff-x86_64-unknown-linux-gnu.tar.gz",
+   "asset_bytes": 10328585,
+   "asset_sha256": "1dedddb9cf7cf14b1e15192a5b8fc916a0fcab9517ada3a1a861f9cbcdd3a3cf",
+   "upstream_checksum_verified": true,
+   "binary": "ruff",
+   "binary_bytes": 24754336,
+   "binary_sha256": "c06846b33b1f86e0fcc07b03b175cb5c76e48b9e5476060ee5ce38bc4e570caf",
+   "license": "MIT",
+   "license_file": "licenses/ruff.txt"
+  },
+  "ripgrep": {
+   "repo": "BurntSushi/ripgrep",
+   "tag": "16.0.0",
+   "asset": "ripgrep-16.0.0-x86_64-unknown-linux-musl.tar.gz",
+   "asset_bytes": 2230229,
+   "asset_sha256": "54268ab4643c00a290a29b0086066d64b3f56236dd805ec64629a86f9bd29fd0",
+   "upstream_checksum_verified": true,
+   "binary": "rg",
+   "binary_bytes": 5220648,
+   "binary_sha256": "a60f4ad2206cb0234c077d9789231fd8a0f9895ff2e2dbbb3d2c944dc14b2613",
+   "license": "MIT OR Unlicense",
+   "license_file": "licenses/ripgrep.txt"
+  },
+  "jq": {
+   "repo": "jqlang/jq",
+   "tag": "jq-1.8.2",
+   "asset": "jq-linux-amd64",
+   "asset_bytes": 2267912,
+   "asset_sha256": "b1c22172dd303f3be49e935aa56aa48a8b7a46e0bc838b4997d3bb451495870f",
+   "upstream_checksum_verified": false,
+   "binary": "jq",
+   "binary_bytes": 2267912,
+   "binary_sha256": "b1c22172dd303f3be49e935aa56aa48a8b7a46e0bc838b4997d3bb451495870f",
+   "license": "MIT",
+   "license_file": "licenses/jq.txt"
+  },
+  "typst": {
+   "repo": "typst/typst",
+   "tag": "v0.15.1",
+   "asset": "typst-x86_64-unknown-linux-musl.tar.xz",
+   "asset_bytes": 17462992,
+   "asset_sha256": "a6d077d0a95eed5a2eba715b2dae06be954f624ccbf85758a03f389ded33118c",
+   "upstream_checksum_verified": false,
+   "binary": "typst",
+   "binary_bytes": 55739488,
+   "binary_sha256": "29273eaa04f6d00edd0c2bec578f565fc9c65be856bfbffc894567c68ed0b237",
+   "license": "Apache-2.0",
+   "license_file": "licenses/typst.txt"
+  },
+  "pastel": {
+   "repo": "sharkdp/pastel",
+   "tag": "v0.12.0",
+   "asset": "pastel-v0.12.0-x86_64-unknown-linux-gnu.tar.gz",
+   "asset_bytes": 572067,
+   "asset_sha256": "72ca1db49696701a53fd8a2dff4c8b167c31c1ac4fa5acbd1ba8fc062d1b1e3e",
+   "upstream_checksum_verified": false,
+   "binary": "pastel",
+   "binary_bytes": 1216392,
+   "binary_sha256": "17503d91564dd4536b4aa214b71d7031c8f2092fb3b4975e1fb52d2199863877",
+   "license": "MIT OR Apache-2.0",
+   "license_file": "licenses/pastel.txt"
+  },
+  "oxipng": {
+   "repo": "oxipng/oxipng",
+   "tag": "v10.2.1",
+   "asset": "oxipng-10.2.1-x86_64-unknown-linux-gnu.tar.gz",
+   "asset_bytes": 504871,
+   "asset_sha256": "46e3c4beb9aae57290ad809dd3374b07153579d3322a3778c53900633618b7c6",
+   "upstream_checksum_verified": false,
+   "binary": "oxipng",
+   "binary_bytes": 1032120,
+   "binary_sha256": "e62c33b68cc063eb4238d98db2f8ca953ac4609b642256f5ccc6876ff195f7fc",
+   "license": "MIT",
+   "license_file": "licenses/oxipng.txt"
+  },
+  "resvg": {
+   "repo": "linebender/resvg",
+   "tag": "v0.51.0",
+   "asset": "resvg-linux-x86_64.tar.gz",
+   "asset_bytes": 2002054,
+   "asset_sha256": "e2a3e1fd663fe4d1bb9569b8080dd86115194a47cdf3462c98bdcb2f1c453bb8",
+   "upstream_checksum_verified": false,
+   "binary": "resvg",
+   "binary_bytes": 4454176,
+   "binary_sha256": "fa6d8b1fb091c23cb1528fb42a2f747a0d406887dca199d1d31e216aed0550ce",
+   "license": "MIT OR Apache-2.0",
+   "license_file": "licenses/resvg.txt"
+  },
+  "zola": {
+   "repo": "getzola/zola",
+   "tag": "v0.23.6",
+   "asset": "zola-v0.23.6-x86_64-unknown-linux-gnu.tar.gz",
+   "asset_bytes": 16482712,
+   "asset_sha256": "8f5132b3522412d04e395e0b25f6d68613ad272a873e54a2b3ebf664873024a4",
+   "upstream_checksum_verified": false,
+   "binary": "zola",
+   "binary_bytes": 50794544,
+   "binary_sha256": "d8f9573b7548bb46946455a6543ef9f180fa37505ecd3d5e7715a70742d9bbf9",
+   "license": "MIT",
+   "license_file": "licenses/zola.txt"
+  },
+  "vale": {
+   "repo": "errata-ai/vale",
+   "tag": "v3.31.0",
+   "asset": "vale_3.31.0_Linux_64-bit.tar.gz",
+   "asset_bytes": 14751108,
+   "asset_sha256": "78a1eb4c3ba135e90867cad31d4c3833aa14fb996a1ac1c8c15b1bdadf95c407",
+   "upstream_checksum_verified": false,
+   "binary": "vale",
+   "binary_bytes": 34799776,
+   "binary_sha256": "46facd8bb8f563774e0b625c68d865ec8363779f4e95f7160a9ec55def794f33",
+   "license": "MIT",
+   "license_file": "licenses/vale.txt"
+  },
+  "minisign": {
+   "repo": "jedisct1/minisign",
+   "tag": "2.0.1",
+   "asset": "minisign-2.0.1-linux.tar.gz",
+   "asset_bytes": 366010,
+   "asset_sha256": "a6e6f0eb5affcd13b730fcd04acc0537c9260ef03eee0b510af2c35255c4273d",
+   "upstream_checksum_verified": false,
+   "binary": "minisign",
+   "binary_bytes": 405944,
+   "binary_sha256": "6f3e974ca588f930b0619063f8d81b99541755c53589b6d81869e126f58e5b0b",
+   "license": "ISC",
+   "license_file": "licenses/minisign.txt"
+  },
+  "restic": {
+   "repo": "restic/restic",
+   "tag": "v0.20.0",
+   "asset": "restic_0.20.0_linux_amd64.bz2",
+   "asset_bytes": 12639573,
+   "asset_sha256": "0ccd9fa7885074a24603b051e01bf9bd8b5e45d6a1791e9d9887e9e9372107f7",
+   "upstream_checksum_verified": false,
+   "binary": "restic",
+   "binary_bytes": 39133344,
+   "binary_sha256": "c109579d3a1a4d26094bef5400ac5645fceb1043414c05f51b8fb48272001c72",
+   "license": "BSD-2-Clause",
+   "license_file": "licenses/restic.txt"
+  },
+  "d2": {
+   "repo": "terrastruct/d2",
+   "tag": "v0.11.0",
+   "asset": "d2-v0.11.0-linux-amd64.tar.gz",
+   "asset_bytes": 19676794,
+   "asset_sha256": "ea30b3d25ff70632f54f57d53970c8e782d50ae5448f3328897feea1fc280460",
+   "upstream_checksum_verified": false,
+   "binary": "d2",
+   "binary_bytes": 47214752,
+   "binary_sha256": "c1cffac4e0463885c9e79e74694c1cab622ff78148b2b5035f1160c175002941",
+   "license": "MPL-2.0",
+   "license_file": "licenses/d2.txt"
+  },
+  "xh": {
+   "repo": "ducaale/xh",
+   "tag": "v0.26.3",
+   "asset": "xh-v0.26.3-x86_64-unknown-linux-musl.tar.gz",
+   "asset_bytes": 4655245,
+   "asset_sha256": "cbbf53bd76007d57d95e4bed8ba7fb3b7fcec22af4bdfc1ff119cd5de351e74f",
+   "upstream_checksum_verified": false,
+   "binary": "xh",
+   "binary_bytes": 11158528,
+   "binary_sha256": "188e67ca70b7b8e4d894803b5bd8b4e0fc2a1616d6c5527587454f1f67d86c08",
+   "license": "MIT",
+   "license_file": "licenses/xh.txt"
+  },
+  "syft": {
+   "repo": "anchore/syft",
+   "tag": "v1.57.2",
+   "asset": "syft_1.57.2_linux_amd64.tar.gz",
+   "asset_bytes": 31486443,
+   "asset_sha256": "ad92bd3ec1b94a3df01d4d0aec199afa9c42b72e86da436ff5f837914d32706b",
+   "upstream_checksum_verified": false,
+   "binary": "syft",
+   "binary_bytes": 92213408,
+   "binary_sha256": "17cc40c1e40dbfdeb8c84b6d9928909bceb793f22e8a8023ef408625f1d96ec5",
+   "license": "Apache-2.0",
+   "license_file": "licenses/syft.txt"
+  },
+  "piper": {
+   "voice": {
+    "name": "en_US-lessac-medium (female)",
+    "source": "https://huggingface.co/rhasspy/piper-voices (official Piper voices; LibriTTS-derived, CC BY 4.0)",
+    "files": {
+     "en_US-lessac-medium.onnx": "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/en_US-lessac-medium.onnx",
+     "en_US-lessac-medium.onnx.json": "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/en_US-lessac-medium.onnx.json"
+    },
+    "sha256": {
+     "en_US-lessac-medium.onnx": "5efe09e69902187827af646e1a6e9d269dee769f9877d17b16b1b46eeaaf019f",
+     "en_US-lessac-medium.onnx.json": "efe19c417bed055f2d69908248c6ba650fa135bc868b0e6abb3da181dab690a0"
+    }
+   },
+   "repo": "rhasspy/piper",
+   "tag": "2023.11.14-2",
+   "asset": "piper_linux_x86_64.tar.gz",
+   "asset_bytes": 26460462,
+   "asset_sha256": "a50cb45f355b7af1f6d758c1b360717877ba0a398cc8cbe6d2a7a3a26e225992",
+   "upstream_checksum_verified": false,
+   "binary": "piper",
+   "binary_bytes": 4999768,
+   "binary_sha256": "12672a94ca6716e5a8f335cfa68bf43bd9a33284960e3f9d16b85090bf7aab6b",
+   "license": "MIT",
+   "license_file": "licenses/piper.txt"
+  },
+  "godot": {
+   "repo": "godotengine/godot",
+   "tag": "4.8-stable",
+   "asset": "Godot_v4.8-stable_linux.x86_64.zip",
+   "asset_bytes": 66987858,
+   "asset_sha256": "df6cc1aa1dab73ae61bfe9607a4cbcd8e9d8312f1c2792bc7234c2c3bb3b8893",
+   "upstream_checksum_verified": false,
+   "binary": "godot",
+   "binary_bytes": 138918352,
+   "binary_sha256": "282e94c68452b889e85f8ce42bc08ddc3bab8fce0633c567ddd4856c02e1942a",
+   "license": "MIT",
+   "license_file": "licenses/godot.txt"
+  }
+ },
+ "rules": {
+  "auto_allow": false,
+  "approval_per_run": true,
+  "keys_required": false,
+  "note": "binaries are local-only; cloud multi-user exec stays disabled"
+ }
+}

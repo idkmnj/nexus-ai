@@ -1,0 +1,128 @@
+{
+ "batch": "github-batch1",
+ "tools": {
+  "uv": {
+   "repo": "astral-sh/uv",
+   "tag": "0.13.15",
+   "asset": "uv-x86_64-unknown-linux-gnu.tar.gz",
+   "asset_bytes": 17665243,
+   "asset_sha256": "0bfe1e1319fcf977189b2cae1e39de6525f9412714a580b5c6d209d03e7dceab",
+   "upstream_checksum_verified": true,
+   "binary": "uv",
+   "binary_bytes": 39869752,
+   "binary_sha256": "47c768c92ed361f861eb2dad29f78737499b32cb5c4580cbac094fcba02d68b4",
+   "license": "MIT OR Apache-2.0",
+   "license_file": "licenses/uv.txt"
+  },
+  "just": {
+   "repo": "casey/just",
+   "tag": "1.59.0",
+   "asset": "just-1.59.0-x86_64-unknown-linux-musl.tar.gz",
+   "asset_bytes": 2572537,
+   "asset_sha256": "409044617b6f06517c1035e55ca38c8c856ff8b650e41bc2aa1ef82d5903a23e",
+   "upstream_checksum_verified": false,
+   "binary": "just",
+   "binary_bytes": 6500496,
+   "binary_sha256": "50cd9b4a47c26a2570a0cca1bf86a106290b1cd35b131630696f63b9fbd1400d",
+   "license": "CC0-1.0",
+   "license_file": "licenses/just.txt"
+  },
+  "hyperfine": {
+   "repo": "sharkdp/hyperfine",
+   "tag": "v2.0.0",
+   "asset": "hyperfine-v2.0.0-x86_64-unknown-linux-gnu.tar.gz",
+   "asset_bytes": 683634,
+   "asset_sha256": "ae2beda2ac99c098427e4f755244552daf20e514422889cca6d44421e2d93c87",
+   "upstream_checksum_verified": false,
+   "binary": "hyperfine",
+   "binary_bytes": 1397808,
+   "binary_sha256": "2f71a901d3f324c0f15b0fa726849f66db2a4931741bd6a5fcb3219fdf9f56dd",
+   "license": "MIT OR Apache-2.0",
+   "license_file": "licenses/hyperfine.txt"
+  },
+  "duckdb": {
+   "repo": "duckdb/duckdb",
+   "tag": "v2.0.1",
+   "asset": "duckdb-cli-linux-amd64.tar.gz",
+   "asset_bytes": 24797496,
+   "asset_sha256": "b676268be4d39e4e41a904442c9796c9914e645cc085c7505f048f2c992b5eca",
+   "upstream_checksum_verified": false,
+   "binary": "duckdb",
+   "binary_bytes": 78117056,
+   "binary_sha256": "47d96c334a04beb3b6b9d6571eb49b97af9f6ab2d4f96d4d8eb9a3f406962117",
+   "license": "MIT",
+   "license_file": "licenses/duckdb.txt"
+  },
+  "miller": {
+   "repo": "johnkerl/miller",
+   "tag": "v6.24.0",
+   "asset": "miller-6.24.0-linux-amd64.tar.gz",
+   "asset_bytes": 6270782,
+   "asset_sha256": "2077af0043ad9e65e9037a86d137779c6b48ee4e199810c7d58ddcf2068cb0d9",
+   "upstream_checksum_verified": false,
+   "binary": "mlr",
+   "binary_bytes": 18079906,
+   "binary_sha256": "b204958450229300417b622690b25067d3677b3e1480121cadcb600fc4720093",
+   "license": "BSD-2-Clause",
+   "license_file": "licenses/miller.txt"
+  },
+  "yq": {
+   "repo": "mikefarah/yq",
+   "tag": "v4.55.1",
+   "asset": "yq_linux_amd64.tar.gz",
+   "asset_bytes": 6331606,
+   "asset_sha256": "9712220c831772cd6f82598900dafb30542ba525d0345d8b0b7eda5fe7bd12ee",
+   "upstream_checksum_verified": false,
+   "binary": "yq",
+   "binary_bytes": 15515808,
+   "binary_sha256": "6e92be74575f4a03255b0aff9f7fcba37071a26c955387d4f62ca21ed4e190e9",
+   "license": "MIT",
+   "license_file": "licenses/yq.txt"
+  },
+  "zizmor": {
+   "repo": "zizmorcore/zizmor",
+   "tag": "v1.33.1",
+   "asset": "zizmor-x86_64-unknown-linux-gnu.tar.gz",
+   "asset_bytes": 10289697,
+   "asset_sha256": "3e6a301c7a820a2501915f5a9de8c0486da82bdec7965f068477538a98743d43",
+   "upstream_checksum_verified": false,
+   "binary": "zizmor",
+   "binary_bytes": 39867440,
+   "binary_sha256": "14970ef52920b926a53cd858ca98dced1c85c5b06415cc8a9298a641a41cb772",
+   "license": "MIT",
+   "license_file": "licenses/zizmor.txt"
+  },
+  "age": {
+   "repo": "FiloSottile/age",
+   "tag": "v1.4.0",
+   "asset": "age-v1.4.0-linux-amd64.tar.gz",
+   "asset_bytes": 19429511,
+   "asset_sha256": "63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd",
+   "upstream_checksum_verified": false,
+   "binary": "age",
+   "binary_bytes": 7020545,
+   "binary_sha256": "6626cb0c408c915ed7a0142e07a372407b7026acc851ae9850bdfed17f5707af",
+   "license": "BSD-3-Clause",
+   "license_file": "licenses/age.txt"
+  },
+  "gitleaks": {
+   "repo": "gitleaks/gitleaks",
+   "tag": "v8.30.1",
+   "asset": "gitleaks_8.30.1_linux_x64.tar.gz",
+   "asset_bytes": 8230402,
+   "asset_sha256": "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb",
+   "upstream_checksum_verified": false,
+   "binary": "gitleaks",
+   "binary_bytes": 21958840,
+   "binary_sha256": "88f91962aa2f93ac6ab281d553b9e125f5197bbbce38f9f2437f7299c32e5509",
+   "license": "MIT",
+   "license_file": "licenses/gitleaks.txt"
+  }
+ },
+ "rules": {
+  "auto_allow": false,
+  "approval_per_run": true,
+  "keys_required": false,
+  "note": "binaries are local-only; cloud multi-user exec stays disabled"
+ }
+}
