@@ -8,8 +8,11 @@ Fixed boundary that customization can NEVER remove: sensitive/external
 actions always need visible approval, blocked skills stay locked, keys
 never leave the session/encrypted store, guests stay limited.
 """
-import json
+import json, time
 from . import db, i18n
+
+_cache = {}  # user -> (at, prefs); get() runs several times per chat
+_CACHE_TTL = 5
 
 DEFAULTS = {
  "api_mode": "limited",          # limited | unlimited (within fixed safety)
@@ -32,11 +35,16 @@ _CHOICES = {"api_mode": {"limited", "unlimited"},
             "call_personality": {"playful", "calm", "strict"}}
 
 def get(user):
+    hit = _cache.get(user)
+    if hit and time.time() - hit[0] < _CACHE_TTL:
+        return dict(hit[1])
     row = db.query_one("SELECT value FROM settings WHERE user_id=? AND key='user_prefs'", (user,))
     prefs = dict(DEFAULTS)
     if row:
         try: prefs.update({k: v for k, v in json.loads(row["value"]).items() if k in DEFAULTS})
         except Exception: pass
+    if len(_cache) > 5000: _cache.clear()
+    _cache[user] = (time.time(), dict(prefs))
     return prefs
 
 def save(user, body):
@@ -67,6 +75,7 @@ def save(user, body):
     db.execute("INSERT INTO settings(user_id,key,value) VALUES(?,?,?) "
                "ON CONFLICT(user_id,key) DO UPDATE SET value=excluded.value",
                (user, "user_prefs", json.dumps(prefs, ensure_ascii=False)))
+    _cache.pop(user, None)
     db.audit(user, "prefs.save", json.dumps({k: prefs[k] for k in incoming if k in DEFAULTS},
                                              ensure_ascii=False)[:300])
     return {"prefs": prefs, "fixed_safety": fixed_safety()}

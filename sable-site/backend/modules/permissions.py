@@ -7,7 +7,7 @@ acceptEdits (file writes pre-approved), plan (read-only: writes and shell
 denied), dontAsk (anything that would ask is denied instead).
 Rules/mode live in the settings table per user. No bypass mode by design.
 """
-import fnmatch, json, re
+import fnmatch, json, re, time
 from . import db
 
 MODES = ("manual", "acceptEdits", "plan", "auto", "dontAsk")
@@ -29,7 +29,19 @@ def _set_setting(user, key, value):
                "ON CONFLICT(user_id,key) DO UPDATE SET value=excluded.value",
                (user, key, json.dumps(value, ensure_ascii=False)))
 
+_cache = {}  # user -> (at, state); evaluate() runs per tool call
 def get_state(user):
+    hit = _cache.get(user)
+    if hit and time.time() - hit[0] < 5:
+        st = hit[1]
+        return {"mode": st["mode"], "rules": {k: list(v) for k, v in st["rules"].items()},
+                "modes": list(st["modes"])}
+    state = _get_state_uncached(user)
+    if len(_cache) > 5000: _cache.clear()
+    _cache[user] = (time.time(), state)
+    return state
+
+def _get_state_uncached(user):
     rules = _get_setting(user, "permission_rules", {"allow": [], "ask": [], "deny": []})
     if not isinstance(rules, dict):
         rules = {"allow": [], "ask": [], "deny": []}
@@ -50,14 +62,15 @@ def set_state(user, body):
         clean = {}
         for kind in ("allow", "ask", "deny"):
             items = rules.get(kind) or []
-            if not isinstance(items, list):
-                raise ValueError(f"rules.{kind} must be a list")
+            if not isinstance(items, list) or len(items) > 100:
+                raise ValueError(f"rules.{kind} must be a list of at most 100")
             for item in items:
                 if not _RULE_RE.match(str(item).strip()):
                     raise ValueError(f"invalid permission rule: {item!r} (use Tool or Tool(pattern))")
             clean[kind] = [str(i).strip() for i in items]
         state["rules"] = clean
         _set_setting(user, "permission_rules", clean)
+    _cache.pop(user, None)
     db.audit(user, "permissions.update", f"mode={state['mode']} rules={state['rules']}")
     return state
 
@@ -73,7 +86,14 @@ def _matches(rule, tool, value):
 def evaluate(user, tool, value="", mode_override=None):
     """Return {decision: allow|ask|deny, reason, matched_rule, mode}."""
     state = get_state(user)
-    mode = mode_override if mode_override in MODES else state["mode"]
+    # A per-request mode claim may only make policy MORE restrictive
+    # (plan/dontAsk), never relax the stored mode: body {"mode":
+    # "acceptEdits"} must not turn a stored plan/manual policy into
+    # pre-approved writes. Relaxing requires changing the stored mode
+    # via POST /api/permissions with visible approval.
+    mode = state["mode"]
+    if mode_override in ("plan", "dontAsk"):
+        mode = mode_override
     rules = state["rules"]
     if mode == "plan" and tool != "Read":
         return {"decision": "deny", "matched_rule": None, "mode": mode,

@@ -23,15 +23,16 @@ def _s(v, name="text"):
     return v
 
 def _text_stats(a):
+    from collections import Counter
     t = _s(a.get("text")); words = t.split()
     return {"chars": len(t), "words": len(words), "lines": t.count("\n") + (1 if t else 0),
             "sentences": len(re.findall(r"[.!?؟]+", t)),
             "reading_minutes": round(len(words) / 200, 2),
-            "top_words": sorted(((w, words.count(w)) for w in set(words)),
-                                 key=lambda x: -x[1])[:10]}
+            "top_words": Counter(words).most_common(10)}
 
 def _diff(a):
-    old, new = _s(a.get("old"), "old").splitlines(), _s(a.get("new"), "new").splitlines()
+    old = _s(a.get("old"), "old").splitlines()[:5000]
+    new = _s(a.get("new"), "new").splitlines()[:5000]
     lines = list(difflib.unified_diff(old, new, lineterm="", n=3))
     return {"diff": "\n".join(lines), "added": sum(1 for l in lines if l.startswith("+") and not l.startswith("+++")),
             "removed": sum(1 for l in lines if l.startswith("-") and not l.startswith("---")),
@@ -47,8 +48,9 @@ def _json_tool(a):
             "length": len(obj) if hasattr(obj, "__len__") else None}
 
 def _regex_test(a):
-    pat, t = _s(a.get("pattern"), "pattern")[:500], _s(a.get("text"))
+    pat, t = _s(a.get("pattern"), "pattern")[:500], _s(a.get("text"))[:20000]
     if re.search(r"\(\?P|\(\?\(|\\[1-9]", pat): raise ValueError("backreferences/conditionals refused (ReDoS safety)")
+    if re.search(r"\([^)]*[+*]\)\s*[+*{]", pat): raise ValueError("nested quantifiers refused (ReDoS safety)")
     try: rx = re.compile(pat)
     except re.error as e: return {"valid": False, "error": str(e)[:200]}
     ms = list(rx.finditer(t))[:100]
@@ -94,6 +96,8 @@ def _unit_convert(a):
 
 def _csv_stats(a):
     rows = list(csv.DictReader(io.StringIO(_s(a.get("text")))))[:5000]
+    if rows and len(rows[0]) > 50:
+        raise ValueError("too many CSV columns (max 50)")
     if not rows: return {"rows": 0, "columns": {}}
     cols = {}
     for col in rows[0]:
@@ -151,7 +155,7 @@ def _semver(a):
             "result": "a newer" if cmp > 0 else "b newer" if cmp < 0 else "equal"}
 
 def _similarity(a):
-    x, y = _s(a.get("a"), "a"), _s(a.get("b"), "b")
+    x, y = _s(a.get("a"), "a")[:20000], _s(a.get("b"), "b")[:20000]
     return {"similarity": round(difflib.SequenceMatcher(None, x, y).ratio(), 4),
             "same": x == y, "len_a": len(x), "len_b": len(y)}
 
@@ -191,6 +195,51 @@ TOOLS = {
  "markdown_table": ("Rows -> Markdown table", _markdown_table),
 }
 
+def _norm_tool_name(name):
+    return re.sub(r"[^a-z0-9]+", "_", str(name).lower()).strip("_")
+
+def _merge_tools(base, *packs):
+    """Register tool packs with NO silent overwrite: an exact or
+    case/separator-variant name collision raises at import time, so a
+    future pack can never quietly replace an existing tool (the caller
+    would run the wrong function under a trusted name)."""
+    merged = dict(base)
+    seen = {_norm_tool_name(n): n for n in merged}
+    for pack in packs:
+        for name, entry in pack.items():
+            key = _norm_tool_name(name)
+            if key in seen:
+                raise ValueError(
+                    f"tool name collision: {name!r} conflicts with "
+                    f"already-registered {seen[key]!r}; rename one of them")
+            seen[key] = name
+            merged[name] = entry
+    return merged
+
+from .domain_tools import DOMAIN_TOOLS as _DOMAIN_TOOLS
+from .deep_tools import DEEP_TOOLS as _DEEP_TOOLS
+from .field_tools import FIELD_TOOLS as _FIELD_TOOLS
+from .learning_tools import LEARNING_TOOLS as _LEARNING_TOOLS
+from .pro_tools import PRO_TOOLS as _PRO_TOOLS
+from .society_tools import SOCIETY_TOOLS as _SOCIETY_TOOLS
+from .creative_tools import CREATIVE_TOOLS as _CREATIVE_TOOLS
+from .science_tools import SCIENCE_TOOLS as _SCIENCE_TOOLS
+from .specialist_tools import SPECIALIST_TOOLS as _SPECIALIST_TOOLS
+from . import sfm_tools as _sfm_tools
+from . import openmotion as _openmotion
+from . import n8n_workflows as _n8n
+from . import integrations as _integrations
+TOOLS = _merge_tools(
+    TOOLS, _DOMAIN_TOOLS, _DEEP_TOOLS, _FIELD_TOOLS, _LEARNING_TOOLS,
+    _PRO_TOOLS, _SOCIETY_TOOLS, _CREATIVE_TOOLS, _SCIENCE_TOOLS,
+    _SPECIALIST_TOOLS,
+    {"sfm_animation": ("SFM-style animation planning/export (Blender/HyperFrames/ffmpeg/Colab; not Valve SFM)", _sfm_tools.run),
+     "openmotion": ("OpenMotion Motion.md adapter: shot plan + editable HTML motion project + local MP4 render (Apache-2.0 upstream inspected, original adapter, no keys)", _openmotion.run),
+     "n8n_workflows": ("n8n automation patterns + workflow plan/audit/export skeleton (MIT upstream inspected, original adapter, no keys, no external execution)", _n8n.run),
+     "firecrawl_local": ("Firecrawl-pattern HTML to Markdown locally, no key (server AGPL not vendored)", lambda a: _integrations.html_to_markdown(a.get("html"))),
+     "posthog_local": ("PostHog-pattern event validation + local funnel analytics, no key (server not vendored)", lambda a: _integrations.funnel(a.get("events"), a.get("steps")) if a.get("op") == "funnel" else _integrations.validate_event(a.get("event") or {})),
+     "composio_plan": ("Composio toolkit catalog + risk-classified call planning (hosted backend needs user key + approval)", lambda a: _integrations.plan_tool_call(a.get("toolkit", ""), a.get("action", "")) if a.get("op") == "plan_tool_call" else _integrations.search_toolkits(a.get("query", "")))})
+
 REJECTED = [
  {"name": "arbitrary code/shell exec as a 'tool'", "why": "dangerous; stays approval-gated in terminal module"},
  {"name": "heavy model/tool downloads", "why": "lag + disk; engines already routed API>Colab>Ollama"},
@@ -201,9 +250,11 @@ REJECTED = [
 def catalog(user):
     enabled = {r["name"].removeprefix("power:") for r in db.query(
         "SELECT name FROM skills WHERE user_id=? AND source='powertool' AND enabled=1", (user,))}
+    from . import github_tools as _gh
     return {"tools": [{"name": n, "description": d, "enabled": n in enabled,
                        "cost": "stdlib pure function, ~0ms, no network/exec"}
-                      for n, (d, _) in sorted(TOOLS.items())],
+                      for n, (d, _) in sorted(TOOLS.items())]
+                     + _gh.catalog_entries(),
             "rejected_heavy_or_dangerous": REJECTED,
             "rules": {"max_input_chars": MAX_INPUT, "no_exec": True, "no_network": True,
                       "enable_requires_approval": True}}
@@ -229,6 +280,18 @@ def run(user, body):
     if name not in TOOLS: raise ValueError(f"unknown power tool: {name}")
     args = body.get("args") or {}
     if not isinstance(args, dict): raise ValueError("args must be an object")
+    if (name == "sfm_animation" and args.get("op") == "animatic") or \
+            (name == "openmotion" and args.get("op") == "render_mp4"):
+        # The one non-pure tool: renders via ffmpeg (CPU + subprocess).
+        # It needs the same gates as other execution: visible approval,
+        # a real account (never guest), and no cloud multi-user exec.
+        from .security import cloud_exec_disabled
+        if cloud_exec_disabled():
+            raise PermissionError("cloud_exec_disabled: rendering executes ffmpeg and is disabled in cloud multi-user mode")
+        if str(user).startswith("g_"):
+            raise PermissionError("guest_limited: rendering needs an email account")
+        if body.get("approved") is not True and args.get("approved") is not True:
+            raise PermissionError("approval_required: rendering (ffmpeg) needs explicit approval (approved=true)")
     result = TOOLS[name][1](args)
     db.audit(user, "powertool.run", name)
     return {"tool": name, "result": result}

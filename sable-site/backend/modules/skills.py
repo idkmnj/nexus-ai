@@ -6,7 +6,7 @@ Classification: explicit blocked/status fields in data win; dangerous-name skill
 are blocked_locked forever; registry entries are clean_indexed (scripts_auto_run
 false in data); bridge names are indexed_only (name/keywords only, body not in index).
 Activation of external skills needs explicit user approval; max 3 active per task."""
-import glob, json, os, re, time
+import bisect, glob, hashlib, json, os, re, time
 from pathlib import Path
 from . import db
 from .curated import CATALOG as CURATED_CATALOG, BY_NAME as CURATED_BY_NAME
@@ -52,7 +52,7 @@ def load_external(force=False):
     external, meta = [], {"registry_path": str(REGISTRY_PATH), "bridge_dir": str(BRIDGE_DIR),
                           "registry_found": REGISTRY_PATH.exists(), "bridge_shards": 0,
                           "note": "Read-only link. Blocked skills are locked permanently; activation needs user approval; max 3 per task."}
-    if REGISTRY_PATH.exists():
+    if REGISTRY_PATH.exists() and REGISTRY_PATH.stat().st_size <= 64 * 1024 * 1024:
         try:
             data = json.loads(REGISTRY_PATH.read_text(encoding="utf-8"))
             meta["registry_version"] = data.get("version"); meta["registry_count"] = data.get("count")
@@ -68,8 +68,10 @@ def load_external(force=False):
     shards = sorted(glob.glob(str(BRIDGE_DIR / "shard-*.json")))
     meta["bridge_shards"] = len(shards)
     keywords_by_name = {}
-    for shard in shards:
+    for shard in shards[:256]:
         try:
+            if Path(shard).stat().st_size > 64 * 1024 * 1024:
+                continue
             index = json.loads(Path(shard).read_text(encoding="utf-8"))
             for keyword, names in index.items():
                 for n in names:
@@ -84,14 +86,46 @@ def load_external(force=False):
                          "external": True, "scan_status": cls, "blocked": cls == "blocked",
                          "locked": cls == "blocked", "scripts_auto_run": False,
                          "keywords": keywords_by_name[name][:20], "enabled": False})
+    # One registration per name: a duplicate inside the registry itself
+    # (or a case-variant from the bridge) must not eat two selection
+    # slots or shadow the first entry. First registration wins.
+    _seen_names, _deduped = set(), []
+    for _e in external:
+        _key = str(_e.get("name") or "").lower()
+        if not _key or _key in _seen_names:
+            continue
+        _seen_names.add(_key); _deduped.append(_e)
+    external = _deduped[:200000]  # hard bound on index size in memory
     meta["external_total"] = len(external)
     meta["blocked_total"] = sum(1 for e in external if e["blocked"])
-    for e in external:  # precompute search haystack once, not per request
+    index = {}
+    for i, e in enumerate(external):  # precompute once, not per request
         e["_hay"] = (str(e.get("name", "")) + " " + str(e.get("description", "")) + " "
                      + " ".join(str(k) for k in e.get("keywords", []))).lower()
         e["_name_parts"] = set(re.split(r"[-_\s]+", str(e.get("name", "")).lower()))
-    _cache.update(external=external, meta=meta, stamp=stamp)
+        e["_keywords"] = {str(k).lower() for k in e.get("keywords", [])}
+        tokens = set(e["_name_parts"]) | e["_keywords"]
+        tokens |= set(re.findall(r"[A-Za-z0-9_\-]{3,}|[\u0600-\u06FF]{3,}", e["_hay"]))
+        for tok in tokens:
+            index.setdefault(tok, []).append(i)
+    _cache.update(external=external, meta=meta, stamp=stamp, index=index,
+                  index_keys=sorted(index))
     return external, meta
+
+def _external_candidates(words_expanded):
+    """Skill indexes that can score >0 for these words, via inverted index
+    (exact token + prefix-of-token), instead of scanning every skill."""
+    external, _ = load_external()
+    index = _cache.get("index") or {}
+    hits = set()
+    for w in words_expanded:
+        hits.update(index.get(w, ()))
+        if len(w) >= 3:  # "video" should still find "videos"/"video-gen"
+            keys = _cache.get("index_keys") or []
+            i = bisect.bisect_left(keys, w)
+            while i < len(keys) and keys[i].startswith(w):
+                hits.update(index[keys[i]]); i += 1
+    return [external[i] for i in hits]
 
 def _row(r):
     r = dict(r); r["tools"] = json.loads(r.get("tools") or "[]"); r["enabled"] = bool(r["enabled"])
@@ -130,6 +164,8 @@ def set_config(user, body):
     cfg=body.get("config") or {}
     if not isinstance(cfg,dict): raise ValueError("config must be an object")
     clean={str(k)[:60]:v for k,v in cfg.items() if not any(w in str(k).lower() for w in ("key","token","secret","password"))}
+    if len(json.dumps(clean, ensure_ascii=False)) > 8192:
+        raise ValueError("skill config too large (8KB max)")
     db.execute("INSERT INTO settings(user_id,key,value) VALUES(?,?,?) ON CONFLICT(user_id,key) DO UPDATE SET value=excluded.value",
                (user,"skill_config:"+name,json.dumps(clean,ensure_ascii=False)))
     db.audit(user,"skill.config",name)
@@ -140,22 +176,25 @@ def _seed_curated(user):
     if (db._generation, user) in _seeded_users:
         return
     existing = {r["name"] for r in db.query("SELECT name FROM skills WHERE user_id=?", (user,))}
-    for item in CURATED_CATALOG:
-        if item["name"] in existing:
-            continue
-        db.execute(
-            "INSERT INTO skills(user_id,name,description,instructions,tools,enabled,source,created_at,updated_at) "
-            "VALUES(?,?,?,?,?,?,?,?,?)",
-            (user, item["name"], item["description"], item["instructions"],
+    rows = [(user, item["name"], item["description"], item["instructions"],
              json.dumps(item["tools"]), 1 if item.get("enabled", True) else 0,
-             f"curated:{item['source']}", db.now(), db.now()),
-        )
-        db.audit(user, "skill.curated.seed", item["name"])
+             f"curated:{item['source']}", db.now(), db.now())
+            for item in CURATED_CATALOG if item["name"] not in existing]
+    if rows:
+        db.execute_many(
+            "INSERT INTO skills(user_id,name,description,instructions,tools,enabled,source,created_at,updated_at) "
+            "VALUES(?,?,?,?,?,?,?,?,?)", rows)
+        db.audit(user, "skill.curated.seed", f"{len(rows)} skills")
     if len(_seeded_users) > 10000:
         _seeded_users.clear()
     _seeded_users.add((db._generation, user))
 
-def list_skills(user):
+def list_skills(user, limit=None, offset=0, q=""):
+    """Local skills always in full (small). External index is paginated
+    when limit is given (HTTP defaults to 200): the index can hold 100k+
+    entries and serializing all of them per request is the audit finding.
+    limit=None keeps the legacy full listing for internal callers/tests;
+    q filters external by name/description/keywords before slicing."""
     _seed_curated(user)
     cfgs=_configs(user)
     local = [_row(r) for r in db.query("SELECT * FROM skills WHERE user_id=? ORDER BY id", (user,))]
@@ -163,14 +202,38 @@ def list_skills(user):
     external, meta = load_external()
     activations = {r["skill_name"]: r for r in db.query(
         "SELECT * FROM external_skill_activations WHERE user_id=?", (user,))}
+    # A local (curated/user) skill shadows an external entry of the same
+    # name everywhere, not only in find/select: listing both copies made
+    # the same skill appear twice and let the shadow copy be "activated"
+    # while selection kept using the local one.
+    local_names = {s["name"].lower() for s in local}
+    pool = [e for e in external if str(e["name"]).lower() not in local_names]
+    needle = str(q or "").strip().lower()
+    if needle:
+        pool = [e for e in pool if needle in e.get("_hay", "")]
+    total = len(pool)
+    if limit is None:
+        page, offset = pool, 0
+    else:
+        limit = max(0, min(1000, int(limit)))
+        offset = max(0, int(offset or 0))
+        page = pool[offset:offset + limit]
     ext_out = []
-    for e in external:
+    for e in page:
         item = {k: v for k, v in e.items() if not k.startswith("_")}
         act = activations.get(e["name"])
         item["enabled"] = bool(act and act["enabled"] and act["approved"]) and not e["blocked"]
         item["approved"] = bool(act and act["approved"]); item["config"]=cfgs.get(e["name"],{})
         ext_out.append(item)
-    return {"skills": local + ext_out, "local": local, "external": ext_out, "external_meta": meta,
+    returned = len(ext_out)
+    return {"skills": local + ext_out, "local": local, "external": ext_out,
+            "external_meta": meta,
+            "pagination": {"limit": limit, "offset": offset, "q": needle,
+                           "total_external": total,
+                           "returned_external": returned,
+                           "has_more": offset + returned < total,
+                           "next_offset": (offset + returned
+                                           if offset + returned < total else None)},
             "rules": {"blocked_locked": True, "activation_requires_approval": True, "max_active_per_task": 3}}
 
 def create(user, body, source="created"):
@@ -182,7 +245,31 @@ def create(user, body, source="created"):
         db.audit(user, "skill.create.blocked_attempt", name)
         raise ValueError("blocked skill name: locked permanently")
     tools = body.get("tools") or []
-    if not isinstance(tools, list): raise ValueError("tools must be a list")
+    if not isinstance(tools, list) or len(tools) > 50:
+        raise ValueError("tools must be a list of at most 50")
+    tools = [str(t)[:80] for t in tools]
+    # Registration conflict guard: create/import must never hijack a
+    # curated or power-tool registration (the upsert below used to
+    # silently replace its instructions/source while _row kept labelling
+    # it curated_inspected), nor create a case-variant twin that would
+    # compete for the same selection slots. Updating your OWN created
+    # skill under its exact name stays allowed.
+    if name in CURATED_BY_NAME or name.lower().startswith("power:"):
+        raise ValueError(f"skill name is reserved by a curated/power registration: {name}")
+    _existing = db.query_one(
+        "SELECT name,source FROM skills WHERE user_id=? AND lower(name)=lower(?)",
+        (user, name))
+    if _existing and _existing["name"] != name:
+        raise ValueError(f"skill name already exists (case variant): {_existing['name']}")
+    if _existing and (str(_existing["source"]).startswith("curated:")
+                      or _existing["source"] == "powertool"):
+        raise ValueError(f"skill name is reserved by a curated/power registration: {name}")
+    if not db.query_one("SELECT id FROM skills WHERE user_id=? AND name=?",
+                        (user, name)):
+        db.check_guest_quota(
+            user, "skills",
+            "SELECT COUNT(*) c FROM skills WHERE user_id=? "
+            "AND source NOT LIKE 'curated:%'", (user,))
     db.execute("INSERT INTO skills(user_id,name,description,instructions,tools,enabled,source,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?) "
                "ON CONFLICT(user_id,name) DO UPDATE SET description=excluded.description,instructions=excluded.instructions,tools=excluded.tools,enabled=excluded.enabled,source=excluded.source,updated_at=excluded.updated_at",
                (user, name, str(body.get("description", ""))[:2000],
@@ -198,8 +285,12 @@ def update(user, sid, body):
     if any(w in new_name.lower() for w in _BLOCKED_WORDS):
         db.audit(user, "skill.update.blocked_attempt", new_name)
         raise PermissionError("blocked skill name: locked permanently")
+    if new_name != cur["name"] and (new_name in CURATED_BY_NAME
+                                     or new_name.lower().startswith("power:")):
+        raise ValueError(f"skill name is reserved by a curated/power registration: {new_name}")
     if new_name != cur["name"] and db.query_one(
-            "SELECT id FROM skills WHERE user_id=? AND name=? AND id!=?", (user, new_name, sid)):
+            "SELECT id FROM skills WHERE user_id=? AND lower(name)=lower(?) AND id!=?",
+            (user, new_name, sid)):
         raise ValueError(f"skill name already exists: {new_name}")
     db.execute("UPDATE skills SET name=?,description=?,instructions=?,tools=?,enabled=?,updated_at=? WHERE id=? AND user_id=?",
                (new_name, str(body.get("description", cur["description"]))[:2000],
@@ -219,6 +310,11 @@ def activate_external(user, body):
     external, _ = load_external()
     entry = next((e for e in external if e["name"] == name), None)
     if not entry: raise ValueError(f"external skill not found: {name}")
+    _seed_curated(user)
+    if db.query_one("SELECT id FROM skills WHERE user_id=? AND lower(name)=lower(?)",
+                    (user, name)):
+        raise ValueError(f"skill '{name}' is registered locally and shadows the "
+                         "external entry; enable/disable the local skill instead")
     if entry["blocked"]:
         db.audit(user, "skill.external.blocked_attempt", name)
         raise PermissionError("blocked skill is locked permanently and can never be activated")
@@ -250,6 +346,13 @@ _SYNONYMS = {
     "خطة": ["plan", "planning"], "تخطيط": ["plan", "planning"],
     "video": ["فيديو"], "browser": ["متصفح"], "code": ["كود"], "test": ["اختبار"],
     "research": ["بحث"], "memory": ["ذاكرة"], "security": ["أمان"], "design": ["تصميم"],
+    "هوية": ["identity", "brand", "theme", "palette"], "شعار": ["logo", "brand", "identity"],
+    "ألوان": ["palette", "color", "theme"], "ثيم": ["theme", "palette"],
+    "حركة": ["motion", "animation", "gsap"], "أنيميشن": ["animation", "motion", "gsap"],
+    "موشن": ["motion", "gsap", "animation"], "خطوط": ["typography", "frontend-design"],
+    "تدقيق": ["audit", "guidelines", "accessibility"], "تباين": ["contrast", "accessibility"],
+    "identity": ["هوية", "brand"], "brand": ["هوية", "شعار"], "motion": ["حركة"],
+    "animation": ["حركة", "gsap"], "theme": ["ثيم", "هوية"], "gsap": ["حركة", "motion"],
 }
 
 def _request_words(text):
@@ -266,24 +369,53 @@ def _request_words(text):
         expanded.update(_SYNONYMS.get(w, []))
     return words, expanded
 
-def _score_skill(skill, words, expanded):
+def _score_skill(skill, words, expanded, with_reasons=True):
     name = str(skill.get("name", "")).lower()
     name_parts = skill.get("_name_parts") or set(re.split(r"[-_\s]+", name))
-    keywords = {str(k).lower() for k in skill.get("keywords", [])}
-    hay = skill.get("_hay") or (name + " " + str(skill.get("description", "")) + " "
-           + str(skill.get("instructions", "")) + " " + " ".join(keywords)).lower()
+    keywords = skill.get("_keywords") or {str(k).lower() for k in skill.get("keywords", [])}
+    hay = skill.get("_hay")
+    if hay is None:
+        hay = (name + " " + str(skill.get("description", "")) + " "
+               + str(skill.get("instructions", "")) + " " + " ".join(keywords)).lower()
     score, reasons = 0, []
     for w in expanded:
         if w in name_parts or w == name:
-            score += 5; reasons.append(f"الاسم يطابق «{w}»")
+            score += 5
+            if with_reasons: reasons.append(f"الاسم يطابق «{w}»")
         elif w in keywords:
-            score += 4; reasons.append(f"كلمة مفتاحية «{w}»")
+            score += 4
+            if with_reasons: reasons.append(f"كلمة مفتاحية «{w}»")
         elif w in hay:
-            score += 1; reasons.append(f"يذكر «{w}»")
-    if skill.get("scan_status") == "curated_inspected":
-        score += 2
+            score += 1
+            if with_reasons: reasons.append(f"يذكر «{w}»")
+    if score > 0 and skill.get("scan_status") == "curated_inspected":
+        score += 2  # trust bonus only for actual matches, never a baseline
     return score, reasons[:4]
 
+
+def _light_candidates(user, expanded):
+    """Local skills (full rows) + only external skills that can match,
+    with per-user activation state. Avoids copying the whole external
+    index on every chat/find (the index can hold 100k+ entries)."""
+    _seed_curated(user)
+    local = [_row(r) for r in db.query("SELECT * FROM skills WHERE user_id=? ORDER BY id", (user,))]
+    activations = {r["skill_name"]: r for r in db.query(
+        "SELECT * FROM external_skill_activations WHERE user_id=?", (user,))}
+    # References into the shared index (no per-request copies); per-user
+    # activation state travels in enabled_map, never mutated on the index.
+    external = _external_candidates(expanded)
+    enabled_map = {}
+    for e in external:
+        act = activations.get(e["name"])
+        if act:
+            enabled_map[e["name"]] = bool(act["enabled"] and act["approved"]) and not e["blocked"]
+    _, meta = load_external()
+    return local, external, meta, enabled_map
+
+def _is_enabled(skill, enabled_map):
+    if skill.get("external"):
+        return enabled_map.get(skill["name"], False)
+    return bool(skill.get("enabled"))
 
 def _attach_haystacks(skills_list):
     """Re-attach precomputed external haystacks for scoring (not serialized:
@@ -305,30 +437,37 @@ def find_skills(user, body):
     limit = max(1, min(3, int(body.get("limit") or 3)))
     approved = bool(body.get("approved"))
     words, expanded = _request_words(request)
-    data = list_skills(user)
-    _attach_haystacks(data["skills"])
+    local, external, meta, enabled_map = _light_candidates(user, expanded)
+    local_names = {s["name"] for s in local}
+    # A curated local skill shadows an external index entry of the same
+    # name, so one skill never eats two of the 3 task slots.
+    all_skills = local + [e for e in external if e["name"] not in local_names]
     scored = []
-    for s in data["skills"]:
+    for s in all_skills:
         if s.get("blocked"): continue
-        score, reasons = _score_skill(s, words, expanded)
-        if score > 2 or (score > 0 and reasons):
-            scored.append((score, reasons, s))
-    scored.sort(key=lambda x: (-x[0], x[2]["name"]))
+        score, _ = _score_skill(s, words, expanded, with_reasons=False)
+        if score > 0:
+            scored.append((score, s))
+    scored.sort(key=lambda x: (-x[0], x[1]["name"]))
+    # Reasons only for the displayed top candidates (not all 20k scored).
+    scored = [(score, _score_skill(s, words, expanded)[1], s)
+              for score, s in scored[:max(limit, 6)]]
     candidates, applied = [], []
-    for score, reasons, s in scored[:max(limit, 6)]:
+    for score, reasons, s in scored:
         external = bool(s.get("external"))
-        needs_approval = external and not s.get("enabled")
+        enabled = _is_enabled(s, enabled_map)
+        needs_approval = external and not enabled
         item = {"name": s["name"], "score": score, "reasons": reasons,
                 "source": s.get("source", "local"), "external": external,
-                "scan_status": s.get("scan_status"), "enabled": bool(s.get("enabled")),
+                "scan_status": s.get("scan_status"), "enabled": enabled,
                 "needs_approval": needs_approval,
                 "description": s.get("description", ""),
                 "body_in_index": bool(s.get("instructions"))}
         candidates.append(item)
-        if len(applied) >= limit or score <= 0:
-            continue
+        if len(applied) >= limit or score <= 2:
+            continue  # weak/no match: show as candidate, never auto-apply
         if external:
-            if s.get("enabled"):
+            if enabled:
                 applied.append({**item, "applied": True,
                                 "instructions": s.get("description", "")})
             elif approved:
@@ -336,7 +475,7 @@ def find_skills(user, body):
                 applied.append({**item, "applied": True, "enabled": True,
                                 "needs_approval": False,
                                 "instructions": s.get("description", "")})
-        elif s.get("enabled"):
+        elif enabled:
             applied.append({**item, "applied": True,
                             "instructions": s.get("instructions", ""),
                             "tools": s.get("tools", []), "roles": s.get("roles", [])})
@@ -347,26 +486,25 @@ def find_skills(user, body):
             applied.append({**item, "applied": True, "enabled": True,
                             "instructions": s.get("instructions", ""),
                             "tools": s.get("tools", []), "roles": s.get("roles", [])})
-    meta = data["external_meta"]
-    db.audit(user, "skill.find", f"request={request[:80]} applied={[a['name'] for a in applied]}")
+    db.audit(user, "skill.find", f"request_sha256={hashlib.sha256(request.encode()).hexdigest()[:16]} applied={[a['name'] for a in applied]}")
     return {"request": request, "candidates": candidates, "applied": applied,
             "max_per_task": 3, "approved": approved,
             "approval_required": any(c["needs_approval"] for c in candidates[:limit]) and not approved,
-            "linked": {"local": len(data["local"]), "external": len(data["external"]),
+            "linked": {"local": len(local), "external": meta.get("external_total", 0),
                        "blocked_locked": meta.get("blocked_total", 0),
-                       "total": len(data["skills"])},
+                       "total": len(local) + meta.get("external_total", 0)},
             "note": "المحظور مقفل نهائياً ولا يظهر. الخارجية تحتاج موافقة صريحة، والحد 3 للمهمة."}
 
 def select_for_task(user, task, limit=3):
     """At most 3 enabled+approved (external) or enabled (local) skills matching
     the task, ranked by find-skills scoring. Blocked never."""
     words, expanded = _request_words(task)
-    data = list_skills(user)
-    _attach_haystacks(data["skills"])
+    local, external, _meta, enabled_map = _light_candidates(user, expanded)
+    local_names = {s["name"] for s in local}
     scored = []
-    for s in data["skills"]:
-        if s.get("blocked") or not s.get("enabled"): continue
-        score, _ = _score_skill(s, words, expanded)
+    for s in local + [e for e in external if e["name"] not in local_names]:
+        if s.get("blocked") or not _is_enabled(s, enabled_map): continue
+        score, _ = _score_skill(s, words, expanded, with_reasons=False)
         if score > 2: scored.append((score, s))
     scored.sort(key=lambda x: (-x[0], x[1]["name"]))
     return [{"name": s["name"], "source": s.get("source", "local"),
@@ -376,4 +514,4 @@ def select_for_task(user, task, limit=3):
             for _, s in scored[:limit]]
 
 def enabled_instructions(user):
-    return [s for s in list_skills(user)["local"] if s["enabled"]]
+    return [s for s in list_skills(user, limit=0)["local"] if s["enabled"]]

@@ -12,7 +12,8 @@ is recorded in steps. Service never stops because one engine died.
 """
 import base64, hashlib, json, os, threading, time, urllib.request, urllib.error, uuid
 from . import db
-from .security import encrypt, decrypt, redact
+from .security import (encrypt, decrypt, redact, assert_public_url,
+                       assert_https_or_local, safe_urlopen)
 from . import prefs as prefs_mod
 
 OLLAMA_BASE = os.environ.get("OLLAMA_HOST", "http://127.0.0.1:11434").rstrip("/")
@@ -67,9 +68,10 @@ CATALOG = {
  "mistral":           {"base_url": "https://api.mistral.ai/v1", "kind": "openai", "example_model": "mistral-small-latest"},
  "openai-compatible": {"base_url": "", "kind": "openai", "example_model": ""},
 }
-_session_keys = {}       # (user,name)->key session-only
-_session_providers = {}  # (user,name)->{type,base_url,model,key}  (Colab lives only here)
+_session_keys = {}       # (user,name)->ENCRYPTED key, session-only (never plaintext)
+_session_providers = {}  # (user,name)->{type,base_url,model,key=ENCRYPTED} (Colab only here)
 _session_seen = {}       # (user,name)->last save ts; session secrets expire
+_session_lock = threading.Lock()
 SESSION_TTL = int(os.environ.get("SABLE_SESSION_KEY_TTL", str(12 * 3600)))
 MAX_SESSION_PER_USER = 20
 _ollama_cache = {"at": 0, "models": None}
@@ -81,6 +83,10 @@ BREAKER_COOLDOWN = int(os.environ.get("SABLE_BREAKER_COOLDOWN", "30"))
 MAX_RESPONSE_BYTES = 4 * 1024 * 1024
 
 def _prune_sessions(user=None):
+    with _session_lock:
+        _prune_sessions_locked(user)
+
+def _prune_sessions_locked(user=None):
     now = time.time()
     for store in (_session_keys, _session_providers):
         for key in [k for k in store
@@ -99,17 +105,38 @@ def _breaker_open(user, engine):
         st = _breaker.get((user, engine))
         return bool(st and st["open_until"] > time.time())
 
-def _breaker_record(user, engine, ok):
+BREAKER_THRESHOLD = int(os.environ.get("SABLE_BREAKER_THRESHOLD", "3"))
+BREAKER_MAX_COOLDOWN = int(os.environ.get("SABLE_BREAKER_MAX_COOLDOWN", "300"))
+def _breaker_record(user, engine, ok, hard=False):
+    """Circuit breaker: connection-level (hard) failures — dead Colab
+    tunnel, unreachable API — open instantly so no message eats a full
+    timeout; HTTP/soft failures need BREAKER_THRESHOLD consecutive fails.
+    Cooldown doubles per consecutive open (30s -> 300s cap); after it
+    expires the next attempt is the half-open probe, success resets."""
     with _breaker_lock:
         if ok:
-            _breaker.pop((user, engine), None)
-        else:
-            st = _breaker.setdefault((user, engine), {"fails": 0, "open_until": 0})
-            st["fails"] += 1
-            st["open_until"] = time.time() + BREAKER_COOLDOWN
-            if len(_breaker) > 500:  # bounded memory
-                oldest = min(_breaker, key=lambda k: _breaker[k]["open_until"])
-                _breaker.pop(oldest, None)
+            _breaker.pop((user, engine), None); return
+        st = _breaker.setdefault((user, engine),
+                                 {"fails": 0, "open_until": 0, "opens": 0})
+        st["fails"] += 1
+        if hard or st["fails"] >= BREAKER_THRESHOLD:
+            st["opens"] += 1
+            cooldown = min(BREAKER_COOLDOWN * (2 ** (st["opens"] - 1)),
+                           BREAKER_MAX_COOLDOWN)
+            st["open_until"] = time.time() + cooldown
+            st["fails"] = 0
+        if len(_breaker) > 500:  # bounded memory
+            oldest = min(_breaker, key=lambda k: _breaker[k]["open_until"])
+            _breaker.pop(oldest, None)
+
+def breaker_state(user, engine):
+    with _breaker_lock:
+        st = _breaker.get((user, engine))
+        if not st: return {"state": "closed", "fails": 0}
+        remaining = max(0, round(st["open_until"] - time.time(), 1))
+        return {"state": "open" if remaining else "half_open",
+                "fails": st["fails"], "opens": st["opens"],
+                "retry_in_seconds": remaining}
 
 class ProviderError(Exception):
     def __init__(self, code, message): super().__init__(message); self.code = code
@@ -131,18 +158,67 @@ def list_providers(user):
                                   "last_error": "", "note": COLAB_NOTE if cfg["type"] == "colab" else ""})
     return {"catalog": [{"type": k, **v} for k, v in CATALOG.items()], "configured": configured}
 
+def _validate_base_url(ptype, base):
+    """Outbound SSRF guard for provider endpoints. The server-configured
+    Ollama address is the only private target allowed in cloud mode;
+    user-supplied private/loopback/metadata URLs are refused there."""
+    if not base:
+        return
+    allow_private = (ptype == "ollama" and base.rstrip("/") == OLLAMA_BASE)
+    try:
+        assert_public_url(base, allow_private=allow_private)
+        # https-only for credential-bearing endpoints; http survives only
+        # for local/LAN endpoints in local mode (or the server's Ollama).
+        if not allow_private:
+            assert_https_or_local(base)
+    except PermissionError as e:
+        raise ProviderError("ssrf_blocked", str(e))
+    except ValueError as e:
+        raise ProviderError("https_required", str(e))
+
 def save(user, body):
     ptype = str(body.get("type") or "openai-compatible").lower()
     if ptype not in CATALOG: raise ValueError(f"unknown provider type: {ptype}")
-    name = str(body.get("name") or ptype).strip()
+    name = str(body.get("name") or ptype).strip()[:80]
+    if "::" in name:
+        raise ValueError("provider name must not contain '::' (reserved as the "
+                         "provider::model separator in /v1/models)")
     base = str(body.get("base_url") or CATALOG[ptype]["base_url"]).rstrip("/")
-    model = str(body.get("model") or CATALOG[ptype]["example_model"])
+    model = str(body.get("model") or CATALOG[ptype]["example_model"])[:200]
     if ptype == "groq" and model not in {m["id"] for m in GROQ_MODELS}:
         raise ValueError(f"unknown Groq model: {model}")
-    key = str(body.get("api_key") or body.get("token") or "")
+    _validate_base_url(ptype, base)
+    key = str(body.get("api_key") or body.get("token") or "")[:4096]
+    # Registration conflicts: one name = one provider. A session-only
+    # Colab entry must not shadow a saved provider of the same name (and
+    # vice versa: list/resolve would show/pick two different engines
+    # under one name), and re-typing a saved provider without supplying
+    # a new key must not silently reuse the old key at a new endpoint.
+    _existing = db.query_one(
+        "SELECT type,base_url FROM providers WHERE user_id=? AND name=?",
+        (user, name))
+    if (_existing and _existing["type"] == ptype and not body.get("base_url")
+            and _existing["base_url"]):
+        # A model-only re-selection (catalog/select flow, no base_url in
+        # the request) must not silently reset a custom endpoint while
+        # keeping its key: preserve the registered base_url.
+        base = _existing["base_url"].rstrip("/")
+    if ptype == "colab" and _existing:
+        raise ValueError(f"provider name '{name}' is already a saved "
+                         f"{_existing['type']} provider; choose another name for Colab")
+    if ptype != "colab" and (user, name) in _session_providers:
+        raise ValueError(f"provider name '{name}' is a live Colab session; "
+                         "choose another name for the saved provider")
+    if _existing and _existing["type"] != ptype and not key:
+        raise ValueError(f"provider '{name}' is registered as {_existing['type']}; "
+                         f"changing it to {ptype} needs its own key "
+                         "(the old key is never reused at a new endpoint)")
     if ptype == "colab":  # forced session-only: URL+token never touch disk
         if not base: raise ValueError("Colab tunnel base_url required (entered by the user in the UI)")
-        _session_providers[(user, name)] = {"type": "colab", "base_url": base, "model": model, "key": key}
+        # Token encrypted even in RAM: decrypted only inside _resolve, at
+        # call time, server-side. Never returned to the UI, never logged.
+        _session_providers[(user, name)] = {"type": "colab", "base_url": base, "model": model,
+                                           "key": encrypt(user, "session-key", key, name) if key else ""}
         _session_seen[(user, name)] = time.time(); _prune_sessions(user)
         db.audit(user, "provider.save", f"{name} type=colab session_only=True has_token={bool(key)}")
         return {"id": None, "type": "colab", "name": name, "base_url": base, "model": model,
@@ -150,10 +226,10 @@ def save(user, body):
     session_only = bool(body.get("session_only"))
     enc = ""
     if key and session_only:
-        _session_keys[(user, name)] = key
+        _session_keys[(user, name)] = encrypt(user, "session-key", key, name)  # sealed in RAM too
         _session_seen[(user, name)] = time.time(); _prune_sessions(user)
     elif key:
-        enc = encrypt(key); _session_keys.pop((user, name), None)
+        enc = encrypt(user, "provider-key", key, name); _session_keys.pop((user, name), None)
     else:
         cur = db.query_one("SELECT api_key_enc FROM providers WHERE user_id=? AND name=?", (user, name))
         enc = cur["api_key_enc"] if cur else ""
@@ -167,12 +243,14 @@ def _resolve(user, body):
     ref = body.get("provider") or body.get("provider_id") or body.get("name")
     if ref is not None and (user, str(ref)) in _session_providers:
         cfg = dict(_session_providers[(user, str(ref))]); cfg["name"] = str(ref)
+        cfg["key"] = decrypt(user, "session-key", cfg.get("key") or "", str(ref))
         if body.get("model"): cfg["model"] = body["model"]
         return cfg
     if str(body.get("type") or "").lower() == "colab" or str(ref or "").lower() == "colab":
         for (u, name), cfg in _session_providers.items():
             if u == user and cfg["type"] == "colab":
                 out = dict(cfg); out["name"] = name
+                out["key"] = decrypt(user, "session-key", out.get("key") or "", name)
                 if body.get("model"): out["model"] = body["model"]
                 return out
         return {"type": "colab", "base_url": str(body.get("base_url") or "").rstrip("/"),
@@ -182,7 +260,8 @@ def _resolve(user, body):
         row = db.query_one("SELECT * FROM providers WHERE user_id=? AND (name=? OR id=?)",
                            (user, str(ref), ref if str(ref).isdigit() else -1))
     if row:
-        key = _session_keys.get((user, row["name"])) or decrypt(row["api_key_enc"])
+        key = (decrypt(user, "session-key", _session_keys.get((user, row["name"])) or "", row["name"])
+               or decrypt(user, "provider-key", row["api_key_enc"], row["name"]))
         return {"type": row["type"], "base_url": row["base_url"], "model": body.get("model") or row["model"],
                 "key": body.get("api_key") or key, "name": row["name"]}
     ptype = str(body.get("type") or "openai-compatible").lower()
@@ -207,7 +286,8 @@ def api_providers(user):
 def _http(method, url, payload=None, headers=None, timeout=30):
     req = urllib.request.Request(url, data=json.dumps(payload).encode() if payload is not None else None,
                                  headers={"Content-Type": "application/json", **(headers or {})}, method=method)
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
+    allow_private = url.startswith(OLLAMA_BASE + "/") or url == OLLAMA_BASE
+    with safe_urlopen(req, timeout=timeout, allow_private=allow_private) as resp:
         raw = resp.read(MAX_RESPONSE_BYTES + 1)
         if len(raw) > MAX_RESPONSE_BYTES:
             raise ProviderError("response_too_large", "provider response exceeded 4MB cap")
@@ -289,8 +369,16 @@ def engine_status(user):
 
 def chat(user, body, system, message, timeout=60):
     _prefs = prefs_mod.get(user)
-    _max_tokens = int(body.get("max_tokens") or (_prefs["max_tokens"] if _prefs["api_mode"] == "limited" else 4096))
-    _temp = float(body.get("temperature", _prefs["temperature"]))
+    try:
+        _max_tokens = int(body.get("max_tokens") or (_prefs["max_tokens"] if _prefs["api_mode"] == "limited" else 4096))
+    except (TypeError, ValueError):
+        raise ProviderError("bad_request", "max_tokens must be an integer")
+    _max_tokens = max(1, min(16384, _max_tokens))
+    try:
+        _temp = float(body.get("temperature", _prefs["temperature"]))
+    except (TypeError, ValueError):
+        raise ProviderError("bad_request", "temperature must be a number")
+    _temp = max(0.0, min(2.0, _temp))
     cfg = _resolve(user, body)
     if cfg["type"] == "groq":
         gm = groq_model(cfg["model"])
@@ -304,6 +392,7 @@ def chat(user, body, system, message, timeout=60):
         raise ProviderError("no_key", f"No API key/token configured for '{cfg['name']}'. The user enters their own key in Providers; it is never requested in chat.")
     if not cfg["base_url"]:
         raise ProviderError("no_base_url", "base_url required")
+    _validate_base_url(cfg["type"], cfg["base_url"])
     try:
         if kind in ("openai", "colab"):
             base = cfg["base_url"] if cfg["base_url"].endswith("/v1") else cfg["base_url"] + "/v1"
@@ -362,6 +451,14 @@ def routed_chat(user, body, system, message, heavy=False, coding=False):
     """Smart routing with instant fallback. Returns (text, usage, routing_steps).
     Raises ProviderError only when every engine failed (caller falls back to rules)."""
     steps = []
+    if body.get("voice_call"):
+        # Voice call is NOT local-only anymore: it uses the same routed
+        # brain as chat — API with the user's server-side key first, then
+        # Colab, then Ollama, then local rules (chat() fallback). Stale
+        # clients sending provider=ollama/local_only/no_api cannot pin the
+        # call to local; only the user's own routing preference can.
+        body = {k: v for k, v in body.items()
+                if k not in ("local_only", "no_api", "provider", "type")}
     explicit = body.get("provider") or body.get("type")
     # One resident local model = no swap/load lag (measured 7-17s per swap
     # under load). Coder 3B only for explicitly heavy work.
@@ -382,8 +479,9 @@ def routed_chat(user, body, system, message, heavy=False, coding=False):
             chain.append(colab_hop)
     chain.append((ollama_body, "3) Ollama local instant fallback"))
     if body.get("local_only") or body.get("no_api"):
-        # Voice-call mode: zero API consumption. Ollama local only, then rules.
-        attempts = [(ollama_body, "local-only voice call: Ollama, no API consumption")]
+        # Only reachable when the user's own routing preference is
+        # local_only (voice_call strips client-sent flags above).
+        attempts = [(ollama_body, "user routing preference local_only: Ollama, then rules")]
     elif explicit:
         attempts = [(dict(body), f"explicit provider requested: {explicit}")]
         attempts += [(b, r + " (fallback after explicit failure)") for b, r in chain
@@ -408,7 +506,9 @@ def routed_chat(user, body, system, message, heavy=False, coding=False):
             steps.append({"engine": label, "model": usage["model"], "status": "ok", "routing_reason": reason})
             return text, usage, steps
         except ProviderError as e:
-            _breaker_record(user, str(label), ok=False)
+            _breaker_record(user, str(label), ok=False,
+                            hard=e.code in ("unreachable", "colab_not_configured",
+                                            "ssrf_blocked"))
             last_error = e
             steps.append({"engine": label, "status": "failed", "routing_reason": reason,
                           "error_code": e.code, "error": str(e)[:300]})
@@ -418,7 +518,7 @@ def routed_chat(user, body, system, message, heavy=False, coding=False):
 def _http_bytes(url, payload, headers, timeout=60):
     req = urllib.request.Request(url, data=json.dumps(payload).encode(),
         headers={"Content-Type": "application/json", **headers}, method="POST")
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
+    with safe_urlopen(req, timeout=timeout) as resp:
         data = resp.read(25 * 1024 * 1024 + 1)
         if len(data) > 25 * 1024 * 1024:
             raise ProviderError("response_too_large", "provider audio exceeded 25MB cap")
@@ -433,7 +533,7 @@ def _http_multipart(url, fields, filename, data, headers, timeout=60):
     chunks.append(data); chunks.append(f"\r\n--{boundary}--\r\n".encode())
     req = urllib.request.Request(url, data=b"".join(chunks), method="POST",
         headers={"Content-Type": f"multipart/form-data; boundary={boundary}", **headers})
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
+    with safe_urlopen(req, timeout=timeout) as resp:
         raw = resp.read(MAX_RESPONSE_BYTES + 1)
         if len(raw) > MAX_RESPONSE_BYTES:
             raise ProviderError("response_too_large", "provider response exceeded 4MB cap")
@@ -450,13 +550,14 @@ def invoke_groq(user, body):
         raise ValueError(f"unknown Groq model: {cfg['model']}")
     if not cfg["key"]:
         raise ProviderError("no_key", "Groq يحتاج مفتاحك أنت بالمزودين، ولا يُطلب بالمحادثة.")
+    _validate_base_url(cfg["type"], cfg["base_url"])
     base = cfg["base_url"].rstrip("/")
     if not base.endswith("/v1"): base += "/v1"
     headers = {"Authorization": f"Bearer {cfg['key']}"}
     cat = gm["category"]
     try:
         if cat in ("chat", "safety", "prompt-safety"):
-            text = str(body.get("input") or body.get("message") or "")
+            text = str(body.get("input") or body.get("message") or "")[:32000]
             if not text: raise ValueError("input text required")
             _, data = _http("POST", base + gm["endpoint"],
                 {"model": gm["id"], "messages": [{"role": "user", "content": text}]},
@@ -466,13 +567,15 @@ def invoke_groq(user, body):
         elif cat == "speech-to-text":
             raw = base64.b64decode(str(body.get("audio_base64") or ""), validate=True)
             if not raw: raise ValueError("audio_base64 required")
+            if len(raw) > 25 * 1024 * 1024: raise ValueError("audio too large (25MB max)")
             fields = {"model": gm["id"], "response_format": str(body.get("response_format") or "json")}
             if body.get("language"): fields["language"] = str(body["language"])
             _, data = _http_multipart(base + gm["endpoint"], fields,
-                str(body.get("filename") or "audio.wav"), raw, headers)
+                "".join(c for c in str(body.get("filename") or "audio.wav")
+                        if c.isalnum() or c in "._-")[:80] or "audio.wav", raw, headers)
             out = {"text": data.get("text", ""), "raw": data}
         else:  # text-to-speech
-            text = str(body.get("input") or body.get("message") or "")
+            text = str(body.get("input") or body.get("message") or "")[:4000]
             if not text: raise ValueError("input text required")
             _, ctype, raw = _http_bytes(base + gm["endpoint"],
                 {"model": gm["id"], "input": text,
@@ -510,7 +613,7 @@ def test_provider(user, body):
             return {"ok": False, "error_code": "ollama_down", "error": f"Ollama not reachable at {OLLAMA_BASE}"}
         return {"ok": True, "provider": "ollama", "models": models, "model": cfg["model"]}
     try:
-        text, usage = chat(user, body, "You are Sable. Reply with: OK", "Reply with: OK")
+        text, usage = chat(user, body, "You are Sable. Reply with: OK", "Reply with: OK", timeout=20)
         return {"ok": True, "reply": text[:200], "usage": usage}
     except ProviderError as e:
         return {"ok": False, "error_code": e.code, "error": str(e)}
@@ -541,3 +644,237 @@ def default_provider(user):
     if not r: return ""
     try: return json.loads(r["value"])
     except Exception: return r["value"]
+
+
+# ---------- select-in-chat setup flow ----------
+# Clicking a model/provider in the UI calls select_provider(): the agent
+# immediately asks (Arabic + English) for exactly what that provider needs,
+# in a secure field in the chat -- never as plain chat text. setup_provider()
+# validates, stores the secret sealed in the per-user vault (or session-only
+# RAM, still sealed), activates it as the default, and really tests the
+# connection. Nothing here ever returns or logs the secret itself; success
+# is only claimed for what was actually verified.
+_PROVIDER_NAMES = {"ollama": "Ollama", "colab": "Google Colab", "openai": "OpenAI",
+                   "anthropic": "Anthropic", "gemini": "Gemini", "groq": "Groq",
+                   "openrouter": "OpenRouter", "deepseek": "DeepSeek",
+                   "mistral": "Mistral", "openai-compatible": "Custom API"}
+_ENCRYPTION_NOTE = ("ChaCha20 + HMAC-SHA256 encrypt-then-MAC, HKDF key separation, "
+                    "per-user envelope DEK wrapped under a master-derived KEK, "
+                    "AAD bound to user+purpose+provider (modules/vault.py)")
+
+def _norm_type(raw):
+    ptype = str(raw or "").strip().lower()
+    return "openai-compatible" if ptype in ("custom", "custom-api") else ptype
+
+def key_field():
+    return {"field": "api_key", "secret": True, "required": True,
+            "label_ar": "مفتاح API الخاص بك", "label_en": "Your API key",
+            "placeholder": "••••••••••••"}
+
+def _catalog_entry(ptype, model):
+    """Real catalog entry for an extra host (openai-compatible), or None.
+    Lazy import: catalog imports providers, so no module-level cycle.
+    The base_url always comes from the public source entry, never from
+    the request, so catalog selection cannot inject an arbitrary URL."""
+    if ptype in CATALOG or not model:
+        return None
+    try:
+        from . import catalog as _catalog
+        entry = _catalog.entry_for(ptype, model)
+    except Exception:
+        return None
+    return entry if entry and entry.get("base_url") else None
+
+def setup_requirements(ptype):
+    """Fields the user must supply for this provider type (empty = ready)."""
+    key_field_ = key_field()
+    if ptype == "ollama":
+        return []
+    if ptype == "colab":
+        return [{"field": "base_url", "secret": False, "required": True,
+                 "label_ar": "رابط نفق Colab", "label_en": "Colab tunnel URL",
+                 "placeholder": "https://…"},
+                {"field": "token", "secret": True, "required": True,
+                 "label_ar": "توكن Colab", "label_en": "Colab token",
+                 "placeholder": "••••••••••••"}]
+    if ptype == "openai-compatible":
+        return [{"field": "base_url", "secret": False, "required": True,
+                 "label_ar": "رابط الأساس (Base URL)", "label_en": "Base URL",
+                 "placeholder": "https://api.example.com/v1"},
+                {"field": "model", "secret": False, "required": True,
+                 "label_ar": "اسم النموذج", "label_en": "Model name",
+                 "placeholder": "model-name"},
+                key_field_]
+    return [key_field_]
+
+def _has_credentials(user, ptype, name):
+    _prune_sessions(user)
+    if ptype == "colab":
+        cfg = _session_providers.get((user, name))
+        return bool(cfg and cfg["base_url"] and cfg["key"])
+    if (user, name) in _session_keys:
+        return True
+    row = db.query_one("SELECT api_key_enc FROM providers WHERE user_id=? AND name=?",
+                       (user, name))
+    return bool(row and row["api_key_enc"])
+
+def _activate(user, name, model):
+    """Make this provider the user's default (their click/submit is the
+    visible approval). Returns True only if both writes succeeded."""
+    set_default(user, {"name": name, "approved": True})
+    prefs_mod.save(user, {"approved": True, "prefs": {
+        "default_provider": name, "default_model": model}})
+    return True
+
+def _select_payload(ptype, name, model, needs, has_key, activated, test,
+                    message_ar, message_en, display=None):
+    return {"provider": ptype, "name": name,
+            "display_name": display or _PROVIDER_NAMES.get(ptype, ptype),
+            "model": model, "needs": needs, "has_key": has_key,
+            "activated": activated, "test": test,
+            "message_ar": message_ar, "message_en": message_en,
+            "encryption": _ENCRYPTION_NOTE}
+
+def select_provider(user, body):
+    """Step 1 of the chat flow: user clicked a model/provider.
+    Ready providers (Ollama, or a key already sealed) are activated and
+    connection-tested immediately; the rest return the exact fields to ask
+    for, with activated=False -- no fake success."""
+    if user.startswith("g_"):
+        raise PermissionError("guest_limited: sign in with email to link a model/API; "
+                              "guests chat with the local engine")
+    ptype = _norm_type(body.get("type") or body.get("provider"))
+    model = str(body.get("model") or "").strip()[:200]
+    entry = _catalog_entry(ptype, model) if ptype not in CATALOG else None
+    if ptype not in CATALOG and entry is None:
+        raise ValueError(f"unknown provider type: {ptype}")
+    name = str(body.get("name") or ptype).strip()[:80] or ptype
+    if entry is not None:
+        name = ptype  # one row per catalog host; key sealed under this name
+    model = model or CATALOG[ptype]["example_model"]
+    if ptype == "groq" and model not in {m["id"] for m in GROQ_MODELS}:
+        raise ValueError(f"unknown Groq model: {model}")
+    display = (entry or {}).get("company") or _PROVIDER_NAMES.get(ptype, ptype)
+    needs = [key_field()] if entry is not None else setup_requirements(ptype)
+    has_key = _has_credentials(user, ptype, name)
+    if ptype == "ollama" or has_key:
+        # Record the chosen model without touching any sealed key, then
+        # activate and really test before claiming anything.
+        if ptype == "colab":
+            cfg = _session_providers[(user, name)]; cfg["model"] = model
+            _session_seen[(user, name)] = time.time()
+        elif entry is not None:
+            save(user, {"type": "openai-compatible", "name": name,
+                        "model": model, "base_url": entry["base_url"]})
+        else:
+            save(user, {"type": ptype, "name": name, "model": model})
+        activated = _activate(user, name, model)
+        test = test_provider(user, {"type": ptype, "name": name, "model": model})
+        ok = bool(test.get("ok"))
+        if ptype == "ollama":
+            ar = (f"اخترت {display} ({model}) — محلي وبلا مفتاح. فعّلته الآن، "
+                  + ("واختبار الاتصال نجح: Ollama شغال." if ok else
+                     f"لكن اختبار الاتصال فشل: {test.get('error', 'غير متاح')}. ما أقدر أأكد إنه يشتغل هسه."))
+            en = (f"You picked {display} ({model}) — local, no key needed. Activated now, "
+                  + ("and the connection test passed: Ollama is running." if ok else
+                     f"but the connection test failed: {test.get('error', 'unreachable')}. I can't confirm it works right now."))
+        else:
+            ar = (f"اخترت {display} · {model}. مفتاحك محفوظ مشفراً من قبل وما يظهر أبداً. فعّلته الآن، "
+                  + ("واختبار الاتصال نجح." if ok else
+                     f"لكن اختبار الاتصال فشل: {test.get('error', 'خطأ غير معروف')}. الاختيار محفوظ، بس ما أأكد إن المفتاح يشتغل."))
+            en = (f"You picked {display} · {model}. Your key is already stored encrypted and never shown. Activated now, "
+                  + ("and the connection test passed." if ok else
+                     f"but the connection test failed: {test.get('error', 'unknown error')}. The choice is saved, but I can't confirm the key works."))
+        return _select_payload(ptype, name, model, [], has_key, activated, test, ar, en, display)
+    # Needs credentials: record the model choice (no key, not activated yet).
+    if entry is not None:
+        save(user, {"type": "openai-compatible", "name": name,
+                    "model": model, "base_url": entry["base_url"]})
+    elif ptype != "colab":
+        save(user, {"type": ptype, "name": name, "model": model})
+    wants_ar = " و".join(f["label_ar"] for f in needs)
+    wants_en = " and ".join(f["label_en"].lower() for f in needs)
+    session_note_ar = (" رابط وتوكن Colab يبقون بجلسة الخادم فقط، مشفرين بالرام، ولا ينكتبون على القرص أبداً."
+                       if ptype == "colab" else
+                       " ينحفظ مشفراً بخزنة خاصة بيك (ChaCha20+HMAC) ولا يظهر بالواجهة ولا بالسجلات أبداً.")
+    session_note_en = (" The Colab URL and token stay session-only, sealed in RAM, never written to disk."
+                       if ptype == "colab" else
+                       " It is stored encrypted in your per-user vault (ChaCha20+HMAC) and never shown in the UI or logs.")
+    shown = f"{display} · {model}" if model else display
+    ar = (f"اخترت {shown}. حتى يشتغل أحتاج {wants_ar} — حطّه بالحقل الآمن جوّه، "
+          f"مو كنص بالمحادثة.{session_note_ar} بعدها أفعّله فوراً وأختبر الاتصال وأگولك النتيجة بصدق.")
+    en = (f"You picked {shown}. To run it I need {wants_en} — enter it in the secure field below, "
+          f"never as plain chat text.{session_note_en} Then I'll activate it immediately, test the connection, and report the honest result.")
+    return _select_payload(ptype, name, model, needs, False, False, None, ar, en, display)
+
+def _validate_secret(value, label):
+    secret = str(value or "").strip()
+    if not secret:
+        raise ValueError(f"{label} is required / مطلوب")
+    if len(secret) < 8 or len(secret) > 4096 or any(c.isspace() or ord(c) < 32 for c in secret):
+        raise ValueError(f"{label} format looks wrong (8-4096 chars, no spaces) / "
+                         "صيغة غير صحيحة — تأكد أنك نسخته كاملاً بلا فراغات")
+    return secret
+
+def setup_provider(user, body):
+    """Step 2: user submitted the secure field(s). Validate, seal, activate,
+    test. The secret is never echoed back or logged; a failed test is
+    reported as failed even though the sealed save succeeded."""
+    if user.startswith("g_"):
+        raise PermissionError("guest_limited: sign in with email to link a model/API")
+    ptype = _norm_type(body.get("type") or body.get("provider"))
+    model = str(body.get("model") or "").strip()[:200]
+    entry = _catalog_entry(ptype, model) if ptype not in CATALOG else None
+    if ptype not in CATALOG and entry is None:
+        raise ValueError(f"unknown provider type: {ptype}")
+    name = str(body.get("name") or ptype).strip()[:80] or ptype
+    if entry is not None:
+        name = ptype
+    model = model or CATALOG[ptype]["example_model"]
+    needs = ({"api_key"} if entry is not None
+             else {f["field"] for f in setup_requirements(ptype)})
+    payload = {"type": "openai-compatible" if entry is not None else ptype,
+               "name": name, "model": model,
+               "session_only": bool(body.get("session_only")) or ptype == "colab"}
+    if entry is not None:
+        # Base URL from the public catalog source only; any base_url in
+        # the request is ignored for catalog hosts (no URL injection).
+        payload["base_url"] = entry["base_url"]
+    if "base_url" in needs:
+        base = str(body.get("base_url") or "").strip().rstrip("/")
+        if not base:
+            raise ValueError("base_url is required / رابط الأساس مطلوب")
+        payload["base_url"] = base
+    if "model" in needs and not model:
+        raise ValueError("model is required / اسم النموذج مطلوب")
+    if "api_key" in needs:
+        payload["api_key"] = _validate_secret(body.get("api_key"), "API key")
+    if "token" in needs:
+        payload["api_key"] = _validate_secret(body.get("token") or body.get("api_key"),
+                                              "Colab token")
+    if ptype == "groq" and model not in {m["id"] for m in GROQ_MODELS}:
+        raise ValueError(f"unknown Groq model: {model}")
+    saved = save(user, payload)  # seals the secret; audit logs has_key only
+    activated = _activate(user, name, model)
+    test = test_provider(user, {"type": ptype, "name": name, "model": model})
+    ok = bool(test.get("ok"))
+    display = (entry or {}).get("company") or _PROVIDER_NAMES.get(ptype, ptype)
+    where_ar = "بجلسة الخادم فقط (مشفر بالرام، بلا قرص)" if payload["session_only"] else "بخزنتك المشفرة"
+    where_en = "session-only (sealed in RAM, never on disk)" if payload["session_only"] else "in your encrypted vault"
+    if ok:
+        ar = (f"✓ انحفظ {display} · {model} {where_ar}، وفعّلته فوراً، واختبار الاتصال نجح. "
+              "المفتاح ما يظهر بالواجهة ولا بالسجلات.")
+        en = (f"✓ {display} · {model} saved {where_en}, activated immediately, and the connection test passed. "
+              "The key never appears in the UI or logs.")
+    else:
+        ar = (f"انحفظ {display} · {model} {where_ar} وانختار كمفعّل، لكن اختبار الاتصال فشل: "
+              f"{test.get('error', 'خطأ غير معروف')}. ما أقدر أأكد إنه يشتغل — راجع المفتاح/الرابط وحاول مرة ثانية. "
+              "المحادثة راح تتحول تلقائياً لمحرك ثاني لحد ما يتصلح.")
+        en = (f"{display} · {model} was saved {where_en} and selected, but the connection test failed: "
+              f"{test.get('error', 'unknown error')}. I can't confirm it works — check the key/URL and try again. "
+              "Chat will fall back to another engine until it's fixed.")
+    return {"provider": ptype, "name": name, "display_name": display, "model": model,
+            "saved": True, "encrypted": True, "session_only": payload["session_only"],
+            "has_key": bool(saved.get("has_key")), "activated": activated,
+            "test": test, "message_ar": ar, "message_en": en,
+            "encryption": _ENCRYPTION_NOTE}

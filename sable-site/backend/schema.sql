@@ -63,7 +63,10 @@ CREATE TABLE IF NOT EXISTS android_devices(
 CREATE TABLE IF NOT EXISTS auth_users(
  id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE, pw_hash TEXT NOT NULL,
  created_at REAL NOT NULL, failed_count INTEGER NOT NULL DEFAULT 0,
- locked_until REAL NOT NULL DEFAULT 0);
+ locked_until REAL NOT NULL DEFAULT 0,
+ totp_enc TEXT NOT NULL DEFAULT '', totp_enabled INTEGER NOT NULL DEFAULT 0,
+ totp_last_counter INTEGER NOT NULL DEFAULT -1,
+ recovery_hashes TEXT NOT NULL DEFAULT '[]');
 CREATE TABLE IF NOT EXISTS auth_sessions(
  token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES auth_users(id),
  created_at REAL NOT NULL, expires_at REAL NOT NULL, last_seen REAL NOT NULL);
@@ -79,3 +82,10 @@ CREATE INDEX IF NOT EXISTS idx_auth_attempts ON auth_attempts(email,ip,at);
 CREATE INDEX IF NOT EXISTS idx_audit_user ON audit_log(user_id,id DESC);
 CREATE INDEX IF NOT EXISTS idx_providers_user ON providers(user_id,type);
 CREATE INDEX IF NOT EXISTS idx_tasks_user ON runtime_tasks(user_id,id DESC);
+
+-- Per-user envelope encryption: random DEK per user, stored only wrapped
+-- under a master-derived KEK (modules/vault.py). Deleting the row
+-- crypto-shreds all of that user's sealed records.
+CREATE TABLE IF NOT EXISTS user_keys(
+ user_id TEXT PRIMARY KEY, wrapped_dek TEXT NOT NULL,
+ created_at TEXT NOT NULL, rotated_at TEXT NOT NULL DEFAULT '');
